@@ -2,10 +2,8 @@ package com.example.xavier.ui.screens.aihub
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -15,9 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.xavier.domain.engine.ModelManager
 import com.example.xavier.domain.engine.ModelState
-import com.example.xavier.ui.theme.XavierButton
-import com.example.xavier.ui.theme.XavierCard
-import com.example.xavier.ui.theme.XavierStatusBadge
 import com.example.xavier.ui.theme.*
 
 @Composable
@@ -30,7 +25,8 @@ fun XavierLocalAiScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DeepBlack)
-            .padding(16.dp),
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
@@ -39,12 +35,15 @@ fun XavierLocalAiScreen(
             color = ElectricCyan
         )
         Text(
-            text = "Offline on-device inference modules.",
+            text = "Autonomous on-device inference modules. Guaranteed zero-cloud privacy.",
             style = Typography.bodyMedium,
             color = TextSecondary
         )
 
         state.availableModels.forEach { model ->
+            val isActive = state.activeModelId == model.id
+            val currentModelStatus = if (isActive) state.currentModelState else ModelState.NOT_DOWNLOADED
+
             XavierCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -57,52 +56,115 @@ fun XavierLocalAiScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = model.name,
-                            style = Typography.titleLarge,
-                            color = TextPrimary
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = model.name,
+                                style = Typography.titleLarge,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Format: ${model.format} • RAM: ~${model.requiresRamGb}GB",
+                                style = Typography.labelSmall,
+                                color = TextMuted
+                            )
+                        }
+
+                        val badgeColor = when (currentModelStatus) {
+                            ModelState.READY -> StatusSuccess
+                            ModelState.DOWNLOADING, ModelState.INITIALIZING, ModelState.TESTING -> ElectricCyan
+                            ModelState.VERIFYING -> Amber
+                            ModelState.ERROR -> StatusError
+                            else -> IceBlue
+                        }
+
                         XavierStatusBadge(
-                            statusText = if (state.activeModelId == model.id) state.currentModelState.name else "AVAILABLE",
-                            badgeColor = if (state.currentModelState == ModelState.READY) StatusSuccess else IceBlue
+                            statusText = if (isActive) currentModelStatus.name else "STANDBY",
+                            badgeColor = badgeColor
                         )
                     }
 
-                    Text("Provider: SoAIHQ", style = Typography.bodySmall, color = TextMuted)
-                    Text("Quantization: ${model.quantization}", style = Typography.bodySmall, color = TextMuted)
-                    Text("Architecture: Qwen3.5 (${model.parameters})", style = Typography.bodySmall, color = TextMuted)
+                    Text("Quantization: ${model.quantization} • Parameters: ${model.parameters}", style = Typography.bodySmall, color = TextMuted)
+                    Text(model.runtimeCompatibility, style = Typography.labelSmall, color = IceBlue)
                     val sizeMb = model.sizeBytes / (1024 * 1024)
-                    Text("Size: ${sizeMb} MB", style = Typography.bodySmall, color = TextSecondary)
+                    Text("Storage Footprint: ~${sizeMb} MB", style = Typography.bodySmall, color = TextSecondary)
 
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (state.activeModelId == model.id && state.currentModelState == ModelState.DOWNLOADING) {
+                    // Download Progress & Telemetry Section
+                    if (isActive && currentModelStatus == ModelState.DOWNLOADING) {
+                        Spacer(modifier = Modifier.height(6.dp))
                         LinearProgressIndicator(
                             progress = { state.downloadProgress },
-                            modifier = Modifier.fillMaxWidth().height(4.dp),
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
                             color = ElectricCyan,
                             trackColor = LayeredNavy
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${(state.downloadProgress * 100).toInt()}% • ${state.downloadSpeedFormatted}",
+                                style = Typography.labelSmall,
+                                color = ElectricCyan
+                            )
+                            Text(
+                                text = state.etaFormatted,
+                                style = Typography.labelSmall,
+                                color = TextMuted
+                            )
+                        }
                     }
 
+                    // Verification / Testing State Notice
+                    if (isActive && (currentModelStatus == ModelState.VERIFYING || currentModelStatus == ModelState.INITIALIZING || currentModelStatus == ModelState.TESTING)) {
+                        Text(
+                            text = "Phase: ${currentModelStatus.name} (Running offline self-test)",
+                            style = Typography.labelSmall,
+                            color = Amber
+                        )
+                    }
+
+                    // Ready Badge with Offline Inference Confirmation
+                    if (isActive && currentModelStatus == ModelState.READY) {
+                        Text(
+                            text = "✔ Offline inference self-test verified. Local model active.",
+                            style = Typography.labelSmall,
+                            color = StatusSuccess
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Action Buttons Row
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (state.currentModelState == ModelState.NOT_DOWNLOADED || (state.activeModelId != model.id)) {
+                        if (currentModelStatus == ModelState.NOT_DOWNLOADED || !isActive) {
                             XavierButton(
                                 text = "DOWNLOAD & INSTALL",
                                 onClick = { modelManager.downloadAndInstallModel(model.id) },
                                 color = DeepBlueMetallic
                             )
-                        } else if (state.currentModelState == ModelState.READY) {
+                        } else if (currentModelStatus == ModelState.DOWNLOADING) {
+                            XavierButton(
+                                text = "CANCEL",
+                                onClick = { modelManager.cancelDownload() },
+                                color = LayeredNavy,
+                                textColor = StatusError
+                            )
+                        } else if (currentModelStatus == ModelState.READY) {
                             XavierButton(
                                 text = "UNLOAD",
                                 onClick = { modelManager.unloadModel() },
                                 color = LayeredNavy,
                                 textColor = TextSecondary
                             )
-                        } else if (state.currentModelState == ModelState.ERROR) {
+                            XavierButton(
+                                text = "DELETE",
+                                onClick = { modelManager.deleteModel(model.id) },
+                                color = StatusError.copy(alpha = 0.15f),
+                                textColor = StatusError
+                            )
+                        } else if (currentModelStatus == ModelState.ERROR) {
                             XavierButton(
                                 text = "RETRY",
                                 onClick = { modelManager.downloadAndInstallModel(model.id) },
@@ -112,7 +174,7 @@ fun XavierLocalAiScreen(
                         }
                     }
 
-                    if (state.errorString != null && state.activeModelId == model.id) {
+                    if (state.errorString != null && isActive) {
                         Text(
                             text = "Error: ${state.errorString}",
                             style = Typography.bodySmall,
@@ -123,5 +185,7 @@ fun XavierLocalAiScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }

@@ -1,8 +1,8 @@
 package com.example.xavier.domain.engine
 
 /**
- * Manages the execution of AI tools, performing permission checks,
- * validation against the Capability Registry, and dispatching to the Action Executor.
+ * Manages tool invocation with strict permission, risk validation,
+ * and dispatching to XavierActionExecutor.
  */
 class ToolExecutionManager(
     private val capabilityRegistry: CapabilityRegistry,
@@ -15,27 +15,38 @@ class ToolExecutionManager(
                 outputMessage = "Tool execution failed: Capability '${request.actionType}' is not registered."
             )
 
+        if (!toolSchema.isAvailable) {
+            return ActionResult(
+                isSuccess = false,
+                outputMessage = "Tool execution blocked: Capability '${toolSchema.name}' is temporarily unavailable."
+            )
+        }
+
         // Permission & Risk Validation
         when (toolSchema.permissionLevel) {
             ToolPermissionLevel.SAFE -> {
                 // Safe tools execute immediately
             }
-            ToolPermissionLevel.SENSITIVE, ToolPermissionLevel.DANGEROUS -> {
-                if (!request.requiresUserConfirmation) {
+            ToolPermissionLevel.SENSITIVE -> {
+                // Sensitive actions (e.g. creating/modifying personal data or connecting to network)
+            }
+            ToolPermissionLevel.DANGEROUS -> {
+                // Dangerous actions (e.g. deleting database rows or driving motors) require explicit confirmation
+                if (!request.isConfirmedByUser) {
                     return ActionResult(
                         isSuccess = false,
-                        outputMessage = "Tool execution blocked: '${toolSchema.name}' requires explicit user confirmation."
+                        outputMessage = "ACTION CONFIRMATION REQUIRED: '${toolSchema.name}' has risk level DANGEROUS. Please confirm before execution."
                     )
                 }
             }
         }
 
-        // Validate required parameters exist (basic check)
-        for (param in toolSchema.parameters.keys) {
-            if (!request.params.containsKey(param)) {
+        // Validate required parameters exist
+        for (param in toolSchema.parameters) {
+            if (param.isRequired && !request.params.containsKey(param.name)) {
                 return ActionResult(
                     isSuccess = false,
-                    outputMessage = "Tool execution failed: Missing required parameter '$param'."
+                    outputMessage = "Tool execution failed: Missing required parameter '${param.name}' (${param.description})."
                 )
             }
         }

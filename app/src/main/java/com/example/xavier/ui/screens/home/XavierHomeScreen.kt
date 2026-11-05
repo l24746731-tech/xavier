@@ -27,19 +27,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Adjust
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PrecisionManufacturing
 import androidx.compose.material.icons.rounded.Psychology
-import androidx.compose.material.icons.rounded.SentimentVerySatisfied
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -329,18 +334,18 @@ fun OperationalStatePillsBar(
             val isSelected = currentOperationalState == state
 
             val icon = when (state) {
-                com.example.xavier.data.models.OperationalState.IDLE -> Icons.Rounded.SentimentVerySatisfied
+                com.example.xavier.data.models.OperationalState.IDLE -> Icons.Rounded.Adjust
                 com.example.xavier.data.models.OperationalState.LISTENING -> Icons.Rounded.Hearing
                 com.example.xavier.data.models.OperationalState.THINKING -> Icons.Rounded.Psychology
                 com.example.xavier.data.models.OperationalState.SPEAKING -> Icons.Rounded.ChatBubble
                 com.example.xavier.data.models.OperationalState.OBSERVING -> Icons.Rounded.Visibility
-                com.example.xavier.data.models.OperationalState.TRACKING -> Icons.Rounded.CameraAlt
+                com.example.xavier.data.models.OperationalState.TRACKING -> Icons.Rounded.TrackChanges
                 com.example.xavier.data.models.OperationalState.EXECUTING -> Icons.Rounded.TaskAlt
-                com.example.xavier.data.models.OperationalState.WAITING_FOR_PERMISSION -> Icons.Rounded.Settings
-                com.example.xavier.data.models.OperationalState.DOWNLOADING_MODEL -> Icons.Rounded.Settings
-                com.example.xavier.data.models.OperationalState.LOADING_MODEL -> Icons.Rounded.Settings
+                com.example.xavier.data.models.OperationalState.WAITING_FOR_PERMISSION -> Icons.Rounded.Lock
+                com.example.xavier.data.models.OperationalState.DOWNLOADING_MODEL -> Icons.Rounded.Download
+                com.example.xavier.data.models.OperationalState.LOADING_MODEL -> Icons.Rounded.Memory
                 com.example.xavier.data.models.OperationalState.OFFLINE -> Icons.Rounded.Bedtime
-                com.example.xavier.data.models.OperationalState.ERROR -> Icons.Rounded.Settings
+                com.example.xavier.data.models.OperationalState.ERROR -> Icons.Rounded.Warning
             }
             
             val label = state.name

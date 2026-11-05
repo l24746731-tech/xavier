@@ -6,8 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * XAVIER CORE — CENTRAL COGNITIVE SYSTEM
- * Coordinates identity, personality, reasoning, capability registry, and perception.
+ * XAVIER CORE — CENTRAL UNIFIED COGNITIVE SYSTEM
+ * Coordinates identity, personality, reasoning, capability registry, perception,
+ * world model, and curiosity engine into one technological intelligence.
  */
 class XavierCore(
     val identityEngine: IdentityEngine = IdentityEngine(),
@@ -16,10 +17,12 @@ class XavierCore(
     val cognitiveLoop: XavierMindCognitiveLoop,
     val conversationManager: XavierConversationManager,
     val curiosityEngine: CuriosityEngine,
+    val capabilityRegistry: CapabilityRegistry = CapabilityRegistry(),
+    val worldModelEngine: WorldModelEngine = WorldModelEngine(),
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main)
 ) {
     init {
-        // Synchronize UI animations with Cognitive Loop States
+        // Synchronize Holographic Core States with Cognitive Loop Phases
         scope.launch {
             cognitiveLoop.loopState.collect { state ->
                 when (state.currentPhase) {
@@ -41,33 +44,26 @@ class XavierCore(
     }
 
     /**
-     * Entry point for standard text/voice queries hitting the central intelligence.
+     * Entry point for user queries entering XAVIER's central intelligence.
      */
-    suspend fun processQuery(query: String) {
+    suspend fun processQuery(query: String): String {
         personalityEngine.onUserSpeechStart()
 
-        // 1. Check for Curiosity/Knowledge Gaps
-        val knowledgeGap = curiosityEngine.evaluateKnowledgeGaps(query, "activeContextPlaceholder")
+        // 1. Evaluate for Curiosity & Meaningful Knowledge Gaps
+        val knowledgeGap = curiosityEngine.evaluateKnowledgeGaps(query, "ActiveProjectContext")
         if (knowledgeGap != null) {
-            personalityEngine.onErrorOrConfusion()
-            conversationManager.processUserPrompt(query) // Add user query
-            // Instead of reasoning, output the contextual question
-            conversationManager.processUserPrompt(knowledgeGap.contextualQuestion) // Should ideally be injected as AI message
             personalityEngine.setOperationalState(OperationalState.SPEAKING)
-            return
+            val gapQuestion = knowledgeGap.contextualQuestion
+            conversationManager.processUserPrompt(query)
+            return gapQuestion
         }
 
-        // 2. Inject core identity
-        val identityContext = identityEngine.getCoreIdentityPrompt()
-
+        // 2. Pass into Cognitive Cycle (PERCEIVE -> UNDERSTAND -> RECALL -> REASON -> PLAN -> ACT -> LEARN)
         personalityEngine.onAiThinkingStart()
-
-        // 3. Pass through the cognitive loop (PERCEIVE -> REASON -> ACT)
         val response = cognitiveLoop.executeCognitiveCycle(query)
 
-        // 4. Record to Conversation Manager
-        conversationManager.processUserPrompt(query) // This handles passing to AI Router inside currently, but should just log.
-
+        // 3. Complete response turn
         personalityEngine.setOperationalState(OperationalState.SPEAKING)
+        return response
     }
 }
