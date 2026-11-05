@@ -1,0 +1,17 @@
+AI APOLOGY OS 2.0
+
+SYSTEM ALERT
+Classification Error: Roast permission was hallucinated.
+
+ROOT CAUSE:
+Got carried away in a joke.
+
+PATCH:
+Think before speaking.
+Respect boundaries.
+Do not repeat the bug.
+
+Give her this card and say:
+“I made a stupid bug, so I fixed it in the only way an AI/robotics student would understand 😭. But the apology is completely serious.”
+
+Then let her open the HTML and press “Deploy Apology Patch”.

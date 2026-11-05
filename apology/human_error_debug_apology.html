@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Human Behavior Debugger</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:#0a0f18; color:#eaf2ff; font-family:Consolas,Monaco,monospace; padding:24px;
+  }
+  .card{
+    width:min(760px,100%); background:#101826; border:1px solid #26364d;
+    border-radius:22px; padding:28px; box-shadow:0 20px 70px rgba(0,0,0,.45);
+  }
+  .top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}
+  .title{font-size:22px;font-weight:700;color:#8fd3ff}
+  .status{font-size:12px;padding:7px 10px;border:1px solid #3b556f;border-radius:999px;color:#9fe8b1}
+  .terminal{background:#070b12;border-radius:16px;padding:20px;line-height:1.65;font-size:14px;overflow:auto}
+  .dim{color:#8292a6}.cyan{color:#83d8ff}.green{color:#9fe8b1}.yellow{color:#ffd777}.pink{color:#ff9cc7}
+  .apology{
+    margin-top:18px;background:#131f2e;border-left:4px solid #83d8ff;
+    padding:18px;border-radius:12px;line-height:1.7;font-family:Arial,sans-serif;
+  }
+  .footer{margin-top:18px;text-align:center;color:#73839a;font-size:12px}
+  .patch{margin-top:14px;text-align:center;font-size:13px;color:#b9c8db}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <div class="title">HUMAN BEHAVIOR DEBUGGER v1.0</div>
+    <div class="status">PATCH READY</div>
+  </div>
+
+  <div class="terminal">
+    <div><span class="dim">System:</span> Amith</div>
+    <div><span class="dim">Module:</span> Communication</div>
+    <div><span class="dim">Incident:</span> Unnecessary teasing / scolding</div>
+    <br>
+    <div><span class="yellow">ROOT CAUSE:</span> Took a comedy situation too far.</div>
+    <div><span class="yellow">BUG:</span> Forgot that “just joking” does not mean “not hurtful”.</div>
+    <div><span class="yellow">IMPACT:</span> Made someone I respect feel bad.</div>
+    <div><span class="yellow">SEVERITY:</span> Higher than acceptable.</div>
+    <br>
+    <div><span class="cyan">PATCH:</span></div>
+    <div>01. Think before speaking.</div>
+    <div>02. Respect boundaries.</div>
+    <div>03. Do not repeat the mistake.</div>
+    <br>
+    <div><span class="green">BUG ACKNOWLEDGED ✓</span></div>
+    <div><span class="green">EXCUSE DELETED ✓</span></div>
+    <div><span class="green">APOLOGY SENT ✓</span></div>
+  </div>
+
+  <div class="apology">
+    <b>To you:</b><br><br>
+    I'm genuinely sorry for what I said that day. I was joking around, but I crossed the line and hurt you. That was my mistake.<br><br>
+    I'm not using the joke as an excuse. You didn't deserve to be spoken to that way, especially by someone who respects you.<br><br>
+    I value our friendship and our team, and I'll be more careful with my words from now on.
+    <br><br>
+    <b>— Amith</b>
+  </div>
+
+  <div class="patch">Patch acceptance is completely up to you. No pressure. ❤️</div>
+  <div class="footer">commit: sincere_apology // status: waiting_for_for####giveness</div>
+</div>
+</body>
+</html>

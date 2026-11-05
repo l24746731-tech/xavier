@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Apology OS 2.0</title>
+<style>
+:root{--bg:#050811;--panel:#0b1220;--line:#213149;--text:#eaf2ff;--muted:#8292aa;--cyan:#7dd3fc;--green:#86efac;--yellow:#fde68a;--pink:#f9a8d4}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at top,#111b2d,#050811 60%);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:100vh;padding:22px}
+.wrap{max-width:900px;margin:auto}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}
+.brand{font-weight:800;letter-spacing:.5px;font-size:22px;color:var(--cyan)} .pill{border:1px solid #31506a;padding:7px 11px;border-radius:999px;color:var(--green);font-size:12px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:rgba(11,18,32,.92);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.terminal{min-height:390px;background:#03060b;border-radius:14px;padding:16px;line-height:1.65;font-size:13px;white-space:pre-wrap}
+.c{color:var(--cyan)}.g{color:var(--green)}.y{color:var(--yellow)}.p{color:var(--pink)}.m{color:var(--muted)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{cursor:pointer;background:#111c2e;color:var(--text);border:1px solid #34516e;border-radius:10px;padding:10px 14px;font-family:inherit}
+button:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.score{font-size:42px;font-weight:800;color:var(--cyan);margin:8px 0}.small{font-size:12px;color:var(--muted);line-height:1.55}
+.card2{background:#0f1827;border:1px solid #294057;padding:16px;border-radius:14px;line-height:1.65;font-family:Arial,sans-serif}
+.quote{border-left:3px solid var(--pink);padding-left:12px}
+.hidden{display:none}.shake{animation:shake .35s}.pop{animation:pop .5s}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}@keyframes pop{0%{transform:scale(.96);opacity:.3}100%{transform:scale(1);opacity:1}}
+.progress{height:8px;background:#142236;border-radius:999px;overflow:hidden}.bar{height:100%;width:0;background:var(--cyan);transition:width 1.2s ease}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="brand">AI APOLOGY OS 2.0</div><div class="pill">HUMAN PATCH PENDING</div>
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <div class="terminal" id="term"></div>
+      <div class="btns">
+        <button onclick="runPatch()">▶ Deploy Apology Patch</button>
+        <button onclick="rerun()">↻ Re-run Diagnostics</button>
+      </div>
+    </section>
+    <aside>
+      <div class="panel">
+        <div class="small">COMEDY MODEL HEALTH</div>
+        <div class="score" id="score">23%</div>
+        <div class="progress"><div class="bar" id="bar"></div></div>
+        <p class="small" id="status">Critical: confidence exceeded common sense.</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="small">ROOT-CAUSE ANALYSIS</div>
+        <div class="card2" style="margin-top:10px">
+          <b>Classification Error</b><br>
+          Input: <i>“comedy situation”</i><br>
+          Model prediction: <b>ROAST = ALLOWED</b><br>
+          Correct prediction: <b>ROAST = DO NOT DO IT 😭</b>
+          <br><br>
+          <span class="quote">I was trying to be funny and accidentally became the bug.</span>
+        </div>
+      </div>
+      <div class="panel hidden" id="apology" style="margin-top:16px">
+        <div class="small">HUMAN MESSAGE — NO AI GENERATION</div>
+        <div class="card2" style="margin-top:10px">
+          I'm genuinely sorry for what I said that day. I was joking, but I crossed the line and hurt you. That's my mistake.
+          <br><br>
+          I'm not going to hide behind “I was only joking.” You didn't deserve it.
+          <br><br>
+          I respect you, I value our friendship and our team, and I'll be more careful with my words from now on.
+          <br><br><b>— Amith</b>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script>
+const lines = [
+  ["[BOOT] AI Apology OS 2.0 starting...","c"],
+  ["[SCAN] Loading incident history... OK","m"],
+  ["[SCAN] Detecting reason for apology...","c"],
+  ["[WARN] Comedy confidence: 97%","y"],
+  ["[ERROR] Common-sense confidence: 03%","p"],
+  ["[ERROR] Roast permission was hallucinated.","p"],
+  ["[TRACE] Root cause: got carried away in a joke.","y"],
+  ["[IMPACT] One very undeserving human got hurt.","p"],
+  ["[FIX] Excuses module disabled.","g"],
+  ["[FIX] Respect boundaries module: ON","g"],
+  ["[FIX] Think-before-speaking filter: ON","g"],
+  ["","m"],
+  ["> Ready for manual apology deployment.","c"]
+];
+function print(){
+  const t=document.getElementById('term'); t.innerHTML='';
+  lines.forEach((x,i)=>{setTimeout(()=>{const d=document.createElement('div');d.className=x[1];d.textContent=x[0];t.appendChild(d)},i*120)});
+  document.getElementById('bar').style.width='23%';
+}
+function rerun(){
+  const p=document.getElementById('score'),st=document.getElementById('status');
+  p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake');
+  p.textContent='23%'; st.textContent='Critical: confidence exceeded common sense.';
+  document.getElementById('apology').classList.add('hidden');
+  print();
+}
+function runPatch(){
+  const p=document.getElementById('score'),st=document.getElementById('status');
+  p.textContent='100%'; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+  document.getElementById('bar').style.width='100%';
+  st.textContent='Patch deployed: apology sent sincerely. No excuses detected.';
+  const t=document.getElementById('term');
+  setTimeout(()=>{
+    const d=document.createElement('div'); d.className='g'; d.textContent='[SUCCESS] Human patch deployed ✓';
+    t.appendChild(d);
+    const e=document.createElement('div'); e.className='g'; e.textContent='[NOTE] Forgiveness cannot be automated. Your call.';
+    t.appendChild(e);
+    const a=document.getElementById('apology'); a.classList.remove('hidden'); a.classList.add('pop');
+  },700);
+}
+print();
+</script>
+</body>
+</html>

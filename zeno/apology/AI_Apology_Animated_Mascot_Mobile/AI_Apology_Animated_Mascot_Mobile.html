@@ -1,0 +1,47 @@
+<!doctype html>
+<html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Emergency Apology ⚡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#071525,#0d1623);color:#fff;font:16px system-ui;text-align:center;min-height:100vh;display:grid;place-items:center}
+main{width:min(92vw,520px);background:#0a1220cc;border:1px solid #29425d;border-radius:24px;padding:22px;box-shadow:0 20px 70px #0008}
+h2{margin:0;color:#8fe5ff;font-size:21px}#log{margin:14px 0;background:#03070c;border-radius:14px;padding:14px;text-align:left;font:12px/1.55 monospace;color:#91a6bc}
+.stage{height:280px;position:relative;background:radial-gradient(circle,#173452,#08111d);border-radius:18px;overflow:hidden}
+.ball{position:absolute;left:50%;bottom:42px;transform:translateX(-50%);animation:b 1.5s infinite}
+@keyframes b{50%{transform:translateX(-50%) translateY(-9px)}}
+.head{width:130px;height:115px;background:#ffd83d;border:5px solid #855d10;border-radius:52% 52% 48% 48%;position:relative}
+.ear{position:absolute;width:43px;height:68px;background:#ffd83d;border:5px solid #855d10;top:-48px;border-radius:55% 55% 15% 15%}.e1{left:0;transform:rotate(-20deg)}.e2{right:0;transform:rotate(20deg)}
+.ear:after{content:"";position:absolute;left:5px;right:5px;top:3px;height:29px;background:#2d210e;border-radius:50%}
+.eye{position:absolute;top:39px;width:16px;height:22px;border-radius:50%;background:#111}.a{left:34px}.d{right:34px}.eye:after{content:"";position:absolute;width:5px;height:6px;background:#fff;border-radius:50%;left:3px;top:3px}
+.c{position:absolute;top:57px;width:22px;height:22px;border-radius:50%;background:#ff645f}.l{left:5px}.r{right:5px}
+.m{position:absolute;left:50%;top:69px;transform:translateX(-50%);width:32px;height:15px;border-bottom:4px solid #632820;border-radius:0 0 50% 50%}
+.tail{position:absolute;right:-47px;bottom:13px;font-size:56px;transform:rotate(-15deg)}.spark{position:absolute;font-size:25px;animation:s 1.1s infinite}.s1{left:18%;top:30%}.s2{right:18%;top:23%;animation-delay:.3s}.s3{right:28%;bottom:22%;animation-delay:.6s}@keyframes s{0%,100%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:scale(1.1)}}
+#say{margin:14px auto 0;background:#fff;color:#142033;border-radius:15px;padding:14px;font-weight:700;max-width:440px;min-height:72px}
+button{margin:7px 4px 0;border:1px solid #3b6584;background:#12253a;color:white;border-radius:11px;padding:10px 15px;font-weight:700}
+#final{display:none;margin-top:15px;background:#111e30;border:1px solid #31506e;border-radius:15px;padding:16px;line-height:1.55}
+</style>
+<main>
+<h2>HUMAN ERROR RESPONSE SYSTEM v2.0 ⚡</h2>
+<div id="log">[BOOT] Social interaction anomaly detected...<br>[ERROR] Joke crossed acceptable boundary.<br>[TRACE] Summoning emergency apology mascot...</div>
+<div class="stage">
+<div class="spark s1">⚡</div><div class="spark s2">✦</div><div class="spark s3">⚡</div>
+<div class="ball"><div class="ear e1"></div><div class="ear e2"></div><div class="head"><i class="eye a"></i><i class="eye d"></i><i class="c l"></i><i class="c r"></i><i class="m"></i></div><div class="tail">⚡</div></div>
+<div id="say">Pika—WAIT. Wrong protocol. 😭<br>I have been summoned to apologize for my human.</div>
+</div>
+<button onclick="next()">▶ Continue</button><button onclick="auto()">⚡ Auto-play</button>
+<div id="final"><b>Okay, jokes apart — I'm genuinely sorry.</b><br><br>
+I was joking, but I crossed the line and hurt you. That's my mistake.<br><br>
+I'm not hiding behind “I was only joking.” I respect you, value our friendship and our team, and I'll be more careful with my words from now on.<br><br><b>— Amith</b></div>
+<script>
+let i=0,timer;let x=[
+'Pika—WAIT. Wrong protocol. 😭<br>I have been summoned to apologize for my human.',
+'Diagnostics complete: <b>Human.exe messed up.</b> 💀',
+'Comedy model: <b>97%</b><br>Common sense: <b>03%</b> 😭',
+'Root cause: <b>the joke went too far.</b>',
+'Patch 1: excuses deleted. ✅<br>Patch 2: respect enabled. ✅',
+'Patch 3: think-before-speaking filter ON. ✅',
+'Final transmission: <b>this apology is from the actual human.</b> ⚡'
+];
+function show(){say.innerHTML=x[i];if(i==x.length-1)setTimeout(()=>final.style.display='block',600)}
+function next(){i=Math.min(i+1,x.length-1);show()}
+function auto(){clearInterval(timer);i=0;show();timer=setInterval(()=>{if(i>=x.length-1)return clearInterval(timer);i++;show()},1500)}
+show();
+</script>
