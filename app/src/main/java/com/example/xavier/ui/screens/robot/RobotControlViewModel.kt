@@ -122,3 +122,13 @@ class RobotControlViewModel(
         }
     }
 }
+
+class RobotControlViewModelFactory(
+    private val robotConnector: Esp32RobotConnector,
+    private val commandPipeline: CentralRobotCommandPipeline
+) : androidx.lifecycle.ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return RobotControlViewModel(robotConnector, commandPipeline) as T
+    }
+}

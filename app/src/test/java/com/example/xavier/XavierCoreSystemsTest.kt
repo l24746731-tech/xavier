@@ -315,4 +315,96 @@ class XavierCoreSystemsTest {
         voiceController.speak("Greetings, Commander.")
         assertFalse(voiceController.isSpeaking.value) // Default finishes after delay
     }
+
+    @Test
+    fun testRobotCommunicationPipelineSimulationAndTelemetryFiltering() = runTest {
+        val pipeline = RobotCommunicationPipeline(scope = backgroundScope)
+
+        // Connects in simulation mode
+        val connected = pipeline.connect("192.168.4.1")
+        assertTrue(connected)
+        assertTrue(pipeline.status.value.isConnected)
+
+        // Test Sonar Distance Filtering with Noisy Outliers
+        val packets = listOf(
+            TelemetryPacket(distanceCm = 40.0f),
+            TelemetryPacket(distanceCm = 40.5f),
+            TelemetryPacket(distanceCm = 5.0f),  // Noise spike
+            TelemetryPacket(distanceCm = 41.0f),
+            TelemetryPacket(distanceCm = 40.2f)
+        )
+        packets.forEach { pipeline.processIncomingTelemetry(it) }
+
+        // Filtered median distance should reject the 5.0cm noise spike
+        assertTrue(pipeline.status.value.sensorDistanceCm > 35.0f)
+
+        // Collision Prevention Guard: moving forward with <12cm obstacle must halt
+        pipeline.processIncomingTelemetry(TelemetryPacket(distanceCm = 8.0f))
+        pipeline.processIncomingTelemetry(TelemetryPacket(distanceCm = 8.0f))
+        pipeline.processIncomingTelemetry(TelemetryPacket(distanceCm = 8.0f))
+        pipeline.sendMoveCommand(0.5f, 0f)
+        assertEquals(0, pipeline.status.value.motorSpeed)
+        assertTrue(pipeline.status.value.activeState.contains("HALTED"))
+
+        // Anomaly Guard: Severe Tip-over / Tilt (>40 deg pitch) triggers emergency stop
+        pipeline.processIncomingTelemetry(TelemetryPacket(pitchDeg = 48.0f))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(PipelineConnectionState.EMERGENCY_HALTED, pipeline.connectionState.value)
+    }
+
+    @Test
+    fun testAutonomousReActMultiStepDecomposition() = runTest {
+        val localAi = DefaultLocalAiEngine()
+        val identity = IdentityEngine()
+        val worldModel = WorldModelEngine()
+        val registry = CapabilityRegistry()
+        val executor = XavierActionExecutor()
+        val toolManager = ToolExecutionManager(registry, executor)
+
+        val cognitiveLoop = XavierMindCognitiveLoop(
+            aiRouter = localAi,
+            identityEngine = identity,
+            worldModelEngine = worldModel,
+            toolExecutionManager = toolManager
+        )
+
+        // Compound query requesting status and navigation
+        val compoundQuery = "check robot status and then open vision"
+        val response = cognitiveLoop.executeCognitiveCycle(compoundQuery)
+
+        // Verifies ReAct execution of multiple coordinated tools
+        assertTrue(response.contains("executed 2 coordinated actions"))
+        assertTrue(response.contains("GET_ROBOT_STATUS"))
+        assertTrue(response.contains("NAVIGATE"))
+
+        // Verifies Reasoning Steps trace was recorded
+        val steps = cognitiveLoop.loopState.value.reasoningSteps
+        assertEquals(2, steps.size)
+        assertEquals(1, steps[0].stepIndex)
+        assertEquals("GET_ROBOT_STATUS", steps[0].actionName)
+        assertEquals(2, steps[1].stepIndex)
+        assertEquals("NAVIGATE", steps[1].actionName)
+    }
+
+    @Test
+    fun testAutonomousFactLearningAndExtraction() = runTest {
+        val localAi = DefaultLocalAiEngine()
+        val identity = IdentityEngine()
+        val cognitiveLoop = XavierMindCognitiveLoop(
+            aiRouter = localAi,
+            identityEngine = identity
+        )
+
+        // Operator name learning
+        cognitiveLoop.executeCognitiveCycle("My name is Commander Amith")
+        val learnedName = cognitiveLoop.loopState.value.lastLearnedFact
+        assertNotNull(learnedName)
+        assertTrue(learnedName!!.contains("Operator Name"))
+
+        // Semantic fact learning
+        cognitiveLoop.executeCognitiveCycle("Remember that N20 motor gear ratio is 1:50")
+        val learnedFact = cognitiveLoop.loopState.value.lastLearnedFact
+        assertNotNull(learnedFact)
+        assertTrue(learnedFact!!.contains("Stored Fact"))
+    }
 }

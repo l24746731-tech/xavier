@@ -8,10 +8,7 @@ import com.example.xavier.data.models.ChecklistItem
 import com.example.xavier.data.models.MessageSender
 import com.example.xavier.data.repository.ConversationRepository
 import com.example.xavier.data.repository.MemoryRepository
-import com.example.xavier.domain.engine.DefaultLocalAiEngine
-import com.example.xavier.domain.engine.DefaultVoiceController
-import com.example.xavier.domain.engine.LocalAiEngine
-import com.example.xavier.domain.engine.VoiceController
+import com.example.xavier.domain.engine.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,13 +34,16 @@ data class ChatUiState(
     val isAiThinking: Boolean = false,
     val isListening: Boolean = false,
     val isSpeaking: Boolean = false,
+    val latestReasoningSteps: List<AgentThoughtStep> = emptyList(),
+    val currentProviderMode: AiProviderMode = AiProviderMode.LOCAL
 )
 
 class ChatViewModel(
     private val conversationRepository: ConversationRepository? = null,
     private val memoryRepository: MemoryRepository? = null,
     private val aiEngine: LocalAiEngine = DefaultLocalAiEngine(),
-    private val voiceController: VoiceController = DefaultVoiceController()
+    private val voiceController: VoiceController = DefaultVoiceController(),
+    private val cognitiveLoop: XavierMindCognitiveLoop? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -56,6 +56,17 @@ class ChatViewModel(
                     if (msgs.isNotEmpty()) {
                         _uiState.value = _uiState.value.copy(messages = msgs)
                     }
+                }
+            }
+        }
+
+        cognitiveLoop?.let { loop ->
+            viewModelScope.launch {
+                loop.loopState.collect { loopStat ->
+                    _uiState.value = _uiState.value.copy(
+                        latestReasoningSteps = loopStat.reasoningSteps,
+                        isAiThinking = (loopStat.currentPhase != CognitiveCyclePhase.IDLE)
+                    )
                 }
             }
         }
@@ -90,7 +101,12 @@ class ChatViewModel(
 
         viewModelScope.launch {
             conversationRepository?.insertMessage(userMsg)
-            val responseText = aiEngine.generateResponse(text)
+
+            val responseText = if (cognitiveLoop != null) {
+                cognitiveLoop.executeCognitiveCycle(text)
+            } else {
+                aiEngine.generateResponse(text)
+            }
 
             val checklist = when {
                 text.contains("plan", ignoreCase = true) || text.contains("study", ignoreCase = true) -> listOf(
@@ -122,6 +138,32 @@ class ChatViewModel(
                 isAiThinking = false
             )
         }
+    }
+
+    fun sendVoiceMessage(spokenText: String) {
+        onInputTextChanged(spokenText)
+        sendMessage()
+    }
+
+    fun clearChatHistory() {
+        _uiState.value = _uiState.value.copy(
+            messages = listOf(
+                ChatMessage(
+                    sender = MessageSender.SYSTEM,
+                    text = "XAVIER Session Cleared. Ready for new instructions."
+                )
+            )
+        )
+    }
+
+    fun switchAiMode(mode: AiProviderMode) {
+        _uiState.value = _uiState.value.copy(currentProviderMode = mode)
+    }
+
+    fun regenerateLastResponse() {
+        val lastUserMsg = _uiState.value.messages.lastOrNull { it.sender == MessageSender.USER } ?: return
+        onInputTextChanged(lastUserMsg.text)
+        sendMessage()
     }
 
     fun toggleChecklistItem(messageId: String, checklistItemId: String) {
@@ -157,10 +199,11 @@ class ChatViewModelFactory(
     private val conversationRepository: ConversationRepository,
     private val memoryRepository: MemoryRepository,
     private val aiEngine: LocalAiEngine,
-    private val voiceController: VoiceController
+    private val voiceController: VoiceController,
+    private val cognitiveLoop: XavierMindCognitiveLoop? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return ChatViewModel(conversationRepository, memoryRepository, aiEngine, voiceController) as T
+        return ChatViewModel(conversationRepository, memoryRepository, aiEngine, voiceController, cognitiveLoop) as T
     }
 }

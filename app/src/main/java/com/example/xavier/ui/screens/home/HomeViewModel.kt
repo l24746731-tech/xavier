@@ -1,14 +1,17 @@
 package com.example.xavier.ui.screens.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.xavier.data.models.OperationalState
+import com.example.xavier.domain.engine.XavierCore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class HomeInteractiveState(
     val operationalState: OperationalState = OperationalState.IDLE,
@@ -30,11 +33,23 @@ data class HomeUiState(
     val systemStatusText: String = "ONLINE"
 )
 
-class HomeViewModel : ViewModel() {
+class HomeViewModel(
+    private val xavierCore: XavierCore? = null
+) : ViewModel() {
 
     private val _interactiveState = MutableStateFlow(HomeInteractiveState())
     private val _activeTasks = MutableStateFlow(3)
     private val _memoriesCount = MutableStateFlow(12)
+
+    init {
+        xavierCore?.let { core ->
+            viewModelScope.launch {
+                core.personalityEngine.currentOperationalState.collect { opState ->
+                    setOperationalState(opState)
+                }
+            }
+        }
+    }
 
     val uiState: StateFlow<HomeUiState> = combine(
         _interactiveState,
@@ -111,5 +126,14 @@ class HomeViewModel : ViewModel() {
 
     fun triggerSystemScan() {
         _interactiveState.update { it.copy(isScanning = true) }
+    }
+}
+
+class HomeViewModelFactory(
+    private val xavierCore: XavierCore
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        return HomeViewModel(xavierCore) as T
     }
 }

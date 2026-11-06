@@ -52,6 +52,8 @@ import com.example.xavier.ui.theme.SurfaceBorderDark
 import com.example.xavier.ui.theme.SurfaceDark
 import com.example.xavier.ui.theme.TextMuted
 import com.example.xavier.ui.theme.TextPrimary
+import androidx.compose.runtime.remember
+import com.example.xavier.data.DependencyProvider
 import com.example.xavier.ui.theme.Typography
 import com.example.xavier.ui.theme.XavierGlowCard
 import com.example.xavier.ui.theme.XavierGlowingButton
@@ -60,9 +62,17 @@ import java.util.Locale
 
 @Composable
 fun XavierRobotControlScreen(
-    viewModel: RobotControlViewModel = viewModel()
+    viewModel: RobotControlViewModel? = null
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val actualViewModel: RobotControlViewModel = viewModel ?: viewModel(
+        factory = remember {
+            RobotControlViewModelFactory(
+                robotConnector = DependencyProvider.getRobotCommunicationPipeline(),
+                commandPipeline = DependencyProvider.getCentralRobotCommandPipeline()
+            )
+        }
+    )
+    val uiState by actualViewModel.uiState.collectAsState()
     val status = uiState.status
     val pipeStatus = uiState.pipelineStatus
 
@@ -138,7 +148,7 @@ fun XavierRobotControlScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(if (isSelected) color.copy(alpha = 0.25f) else SurfaceDark)
                                 .border(1.dp, if (isSelected) color else SurfaceBorderDark, RoundedCornerShape(12.dp))
-                                .clickable { viewModel.switchControlMode(mode) }
+                                .clickable { actualViewModel.switchControlMode(mode) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -163,9 +173,9 @@ fun XavierRobotControlScreen(
                 .border(2.dp, NeonRed, RoundedCornerShape(14.dp))
                 .clickable {
                     if (pipeStatus.isEmergencyStopped) {
-                        viewModel.rearmSafety()
+                        actualViewModel.rearmSafety()
                     } else {
-                        viewModel.emergencyStop()
+                        actualViewModel.emergencyStop()
                     }
                 }
                 .padding(vertical = 14.dp),
@@ -218,10 +228,10 @@ fun XavierRobotControlScreen(
                         sizeDp = 220.dp,
                         thumbSizeDp = 64.dp,
                         onJoystickMoved = { direction, normX, normY ->
-                            viewModel.onJoystickMoved(direction, normX, normY)
+                            actualViewModel.onJoystickMoved(direction, normX, normY)
                         },
                         onJoystickReleased = {
-                            viewModel.onJoystickReleased()
+                            actualViewModel.onJoystickReleased()
                         }
                     )
 
@@ -236,7 +246,7 @@ fun XavierRobotControlScreen(
                         }
                         Slider(
                             value = uiState.maxSpeedMultiplier,
-                            onValueChange = { viewModel.setMaxSpeedMultiplier(it) },
+                            onValueChange = { actualViewModel.setMaxSpeedMultiplier(it) },
                             valueRange = 0.1f..1.0f,
                             colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonCyan)
                         )
@@ -265,7 +275,7 @@ fun XavierRobotControlScreen(
                         )
                         XavierGlowingButton(
                             text = "STOP PLAN",
-                            onClick = { viewModel.onJoystickReleased() },
+                            onClick = { actualViewModel.onJoystickReleased() },
                             glowColor = NeonRed,
                             modifier = Modifier.weight(1f)
                         )

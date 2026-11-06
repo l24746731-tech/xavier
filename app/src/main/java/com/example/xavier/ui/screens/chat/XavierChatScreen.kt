@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.xavier.data.DependencyProvider
+import com.example.xavier.data.RepositoryProvider
 import com.example.xavier.data.models.ChatMessage
 import com.example.xavier.data.models.MessageSender
 import com.example.xavier.ui.theme.*
@@ -40,17 +42,28 @@ import com.example.xavier.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun XavierChatScreen(
-    viewModel: ChatViewModel = viewModel()
+    viewModel: ChatViewModel? = null
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val listState = rememberLazyListState()
     val context = LocalContext.current
+    val actualViewModel: ChatViewModel = viewModel ?: viewModel(
+        factory = remember(context) {
+            ChatViewModelFactory(
+                conversationRepository = RepositoryProvider.getConversationRepository(context),
+                memoryRepository = RepositoryProvider.getMemoryRepository(context),
+                aiEngine = DependencyProvider.getAiRouter(),
+                voiceController = DependencyProvider.getVoiceController(context),
+                cognitiveLoop = DependencyProvider.getCognitiveLoop(context)
+            )
+        }
+    )
+    val uiState by actualViewModel.uiState.collectAsState()
+    val listState = rememberLazyListState()
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            viewModel.toggleVoiceListening()
+            actualViewModel.toggleVoiceListening()
         }
     }
 
@@ -119,8 +132,62 @@ fun XavierChatScreen(
         ) {
             items(uiState.messages, key = { it.id }) { msg ->
                 ChatBubble(msg, onCheckChange = { checklistItemId ->
-                    viewModel.toggleChecklistItem(msg.id, checklistItemId)
+                    actualViewModel.toggleChecklistItem(msg.id, checklistItemId)
                 })
+            }
+        }
+
+        // Live Cognitive Reasoning Trace (ReAct Agent Steps)
+        if (uiState.latestReasoningSteps.isNotEmpty() || uiState.isAiThinking) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = SurfaceDark.copy(alpha = 0.85f),
+                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (uiState.isAiThinking) "● REASONING IN PROGRESS..." else "● REASONING TRACE (ReAct Steps)",
+                            style = Typography.labelSmall,
+                            color = if (uiState.isAiThinking) NeonYellow else AccentCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (uiState.isAiThinking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(12.dp),
+                                color = NeonYellow,
+                                strokeWidth = 2.dp
+                            )
+                        }
+                    }
+
+                    if (uiState.latestReasoningSteps.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        uiState.latestReasoningSteps.takeLast(3).forEach { step ->
+                            Text(
+                                text = "[Step ${step.stepIndex}] ${step.actionName ?: "THINK"}: ${step.thought}",
+                                style = Typography.bodySmall,
+                                color = TextMuted,
+                                fontSize = 11.sp
+                            )
+                            if (step.observation != null) {
+                                Text(
+                                    text = "  ↳ Observation: ${step.observation.take(90)}",
+                                    style = Typography.bodySmall,
+                                    color = NeonCyan,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -138,7 +205,7 @@ fun XavierChatScreen(
                     color = SurfaceBorderDark,
                     border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.6f)),
                     modifier = Modifier.clickable {
-                        viewModel.onSuggestionClicked(suggestion)
+                        actualViewModel.onSuggestionClicked(suggestion)
                     }
                 ) {
                     Text(
@@ -161,7 +228,7 @@ fun XavierChatScreen(
         ) {
             OutlinedTextField(
                 value = uiState.inputText,
-                onValueChange = { viewModel.onInputTextChanged(it) },
+                onValueChange = { actualViewModel.onInputTextChanged(it) },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Ask XAVIER or pick prompt...", color = TextMuted) },
                 colors = OutlinedTextFieldDefaults.colors(
@@ -181,7 +248,7 @@ fun XavierChatScreen(
                         ) == PackageManager.PERMISSION_GRANTED
 
                         if (hasAudioPermission) {
-                            viewModel.toggleVoiceListening()
+                            actualViewModel.toggleVoiceListening()
                         } else {
                             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         }
@@ -196,7 +263,7 @@ fun XavierChatScreen(
             )
 
             IconButton(
-                onClick = { viewModel.sendMessage() },
+                onClick = { actualViewModel.sendMessage() },
                 modifier = Modifier
                     .size(52.dp)
                     .background(NeonCyan, CircleShape)

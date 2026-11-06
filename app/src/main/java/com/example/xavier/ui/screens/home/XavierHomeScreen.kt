@@ -67,6 +67,9 @@ import com.example.xavier.ui.theme.AccentCyan
 import com.example.xavier.ui.theme.CyberpunkBlue
 import com.example.xavier.ui.theme.DeepCyan
 import com.example.xavier.ui.theme.NeonCyan
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import com.example.xavier.data.DependencyProvider
 import com.example.xavier.ui.theme.NeonGreen
 import com.example.xavier.ui.theme.NeonPurple
 import com.example.xavier.ui.theme.OledBlack
@@ -83,9 +86,15 @@ import com.example.xavier.ui.theme.XavierStatusBadge
 @Composable
 fun XavierHomeScreen(
     onNavigateToRoute: (String) -> Unit,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel? = null
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val actualViewModel: HomeViewModel = viewModel ?: viewModel(
+        factory = remember(context) {
+            HomeViewModelFactory(DependencyProvider.getXavierCore(context))
+        }
+    )
+    val uiState by actualViewModel.uiState.collectAsState()
 
     Column(
         modifier = Modifier
@@ -151,7 +160,7 @@ fun XavierHomeScreen(
         // 3. Operational State Bar (Debug/Override)
         OperationalStatePillsBar(
             currentOperationalState = uiState.operationalState,
-            onStateSelected = { viewModel.setOperationalState(it) }
+            onStateSelected = { actualViewModel.setOperationalState(it) }
         )
 
         // 4. LOWER HALF — Real Phone Camera Preview Section
@@ -200,9 +209,9 @@ fun XavierHomeScreen(
         // 7. Quick Action Controls Bar
         QuickControlsBar(
             isListening = uiState.isListening,
-            onMicClick = { viewModel.onMicClicked() },
-            onKeyboardClick = { viewModel.onKeyboardClicked(onNavigateToRoute) },
-            onCameraClick = { viewModel.onCameraClicked(onNavigateToRoute) }
+            onMicClick = { actualViewModel.onMicClicked() },
+            onKeyboardClick = { actualViewModel.onKeyboardClicked(onNavigateToRoute) },
+            onCameraClick = { actualViewModel.onCameraClicked(onNavigateToRoute) }
         )
 
         // 8. System Telemetry Metric Cards
