@@ -155,26 +155,26 @@ fun XavierHolographicCore(
                 OperationalState.ERROR -> StatusError
                 OperationalState.WAITING_FOR_PERMISSION -> Amber
                 OperationalState.OFFLINE -> TextMuted
-                else -> Color(0xFFFF9B36) // Central Orange-Gold energy
+                else -> LuminousMint // Luminous Mint Emerald energy
             }
 
             val ringColorPrimary = when (operationalState) {
                 OperationalState.ERROR -> StatusError
-                OperationalState.TRACKING -> Color(0xFF00FFCC)
+                OperationalState.TRACKING -> BrightMint
                 OperationalState.WAITING_FOR_PERMISSION -> Amber
                 OperationalState.OFFLINE -> TextMuted.copy(alpha = 0.4f)
-                else -> ElectricCyan
+                else -> LuminousMint
             }
 
             val ringColorSecondary = when (operationalState) {
                 OperationalState.ERROR -> Color(0xFFFF4D4D)
-                OperationalState.TRACKING -> ElectricCyan
-                else -> IceBlue
+                OperationalState.TRACKING -> LuminousMint
+                else -> BrightMint
             }
 
             // 1. Ambient Background Glow
             drawCircle(
-                color = ringColorPrimary.copy(alpha = 0.06f * energyPulse),
+                color = ringColorPrimary.copy(alpha = 0.08f * energyPulse),
                 radius = baseRadius * 1.6f,
                 center = Offset(cx, cy)
             )
@@ -189,19 +189,19 @@ fun XavierHolographicCore(
             // 4. Radial Mechanical Arms (Inner Structure)
             drawMechanicalRadialArms(cx, cy, baseRadius * 0.75f, innerMechOrbit * stateMultiplier * 0.5f)
 
-            // 5. Central Orange-Gold Energy Nucleus
+            // 5. Central Luminous Mint Energy Nucleus
             drawCircle(
                 color = nucleusColor.copy(alpha = 0.25f * energyPulse),
                 radius = baseRadius * 0.48f,
                 center = Offset(cx, cy)
             )
             drawCircle(
-                color = nucleusColor.copy(alpha = 0.65f),
+                color = nucleusColor.copy(alpha = 0.75f),
                 radius = baseRadius * 0.32f * (if (operationalState == OperationalState.SPEAKING) energyPulse else 1f),
                 center = Offset(cx, cy)
             )
             drawCircle(
-                color = Color(0xFFFFF2D6).copy(alpha = 0.95f),
+                color = Color(0xFFE2FFF7).copy(alpha = 0.95f),
                 radius = baseRadius * 0.16f,
                 center = Offset(cx, cy)
             )
@@ -220,7 +220,7 @@ fun XavierHolographicCore(
             // Listening / Observing Scanning Waves
             if (operationalState == OperationalState.LISTENING || operationalState == OperationalState.OBSERVING) {
                 drawCircle(
-                    color = ElectricCyan.copy(alpha = 0.35f / energyPulse),
+                    color = LuminousMint.copy(alpha = 0.35f / energyPulse),
                     radius = baseRadius * energyPulse * 1.45f,
                     center = Offset(cx, cy),
                     style = Stroke(width = 2.dp.toPx())
@@ -230,23 +230,23 @@ fun XavierHolographicCore(
             // Tracking Reticle Alignment Rings
             if (operationalState == OperationalState.TRACKING) {
                 drawCircle(
-                    color = Color(0xFF00FFCC).copy(alpha = 0.5f),
+                    color = BrightMint.copy(alpha = 0.5f),
                     radius = baseRadius * 1.25f,
                     center = Offset(cx, cy),
                     style = Stroke(width = 1.5.dp.toPx())
                 )
                 // Draw 4 crosshair reticle ticks
                 val tickLen = 16.dp.toPx()
-                drawLine(Color(0xFF00FFCC), Offset(cx - baseRadius * 1.25f - tickLen, cy), Offset(cx - baseRadius * 1.25f, cy), 2.dp.toPx())
-                drawLine(Color(0xFF00FFCC), Offset(cx + baseRadius * 1.25f, cy), Offset(cx + baseRadius * 1.25f + tickLen, cy), 2.dp.toPx())
-                drawLine(Color(0xFF00FFCC), Offset(cx, cy - baseRadius * 1.25f - tickLen), Offset(cx, cy - baseRadius * 1.25f), 2.dp.toPx())
-                drawLine(Color(0xFF00FFCC), Offset(cx, cy + baseRadius * 1.25f), Offset(cx, cy + baseRadius * 1.25f + tickLen), 2.dp.toPx())
+                drawLine(BrightMint, Offset(cx - baseRadius * 1.25f - tickLen, cy), Offset(cx - baseRadius * 1.25f, cy), 2.dp.toPx())
+                drawLine(BrightMint, Offset(cx + baseRadius * 1.25f, cy), Offset(cx + baseRadius * 1.25f + tickLen, cy), 2.dp.toPx())
+                drawLine(BrightMint, Offset(cx, cy - baseRadius * 1.25f - tickLen), Offset(cx, cy - baseRadius * 1.25f), 2.dp.toPx())
+                drawLine(BrightMint, Offset(cx, cy + baseRadius * 1.25f), Offset(cx, cy + baseRadius * 1.25f + tickLen), 2.dp.toPx())
             }
 
             // Downloading / Loading Progress Sweep Ring
             if (operationalState == OperationalState.DOWNLOADING_MODEL || operationalState == OperationalState.LOADING_MODEL) {
                 drawCircle(
-                    color = ElectricCyan.copy(alpha = 0.4f),
+                    color = LuminousMint.copy(alpha = 0.4f),
                     radius = baseRadius * 1.05f,
                     center = Offset(cx, cy),
                     style = Stroke(width = 3.dp.toPx())
@@ -278,7 +278,7 @@ private fun DrawScope.drawVolumetricParticles(
             val pSize = 1.dp.toPx() + (depthFactor * 2.8.dp.toPx())
             val pAlpha = 0.25f + (depthFactor * 0.75f)
 
-            val color = if (p.isGolden) Color(0xFFFFB347).copy(alpha = pAlpha) else ElectricCyan.copy(alpha = pAlpha)
+            val color = if (p.isGolden) BrightMint.copy(alpha = pAlpha) else LuminousMint.copy(alpha = pAlpha)
 
             drawCircle(
                 color = color,

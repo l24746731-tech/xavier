@@ -2,20 +2,21 @@ package com.example.xavier.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Backgrounds
-val DeepBlack = Color(0xFF03060B)
-val MidnightNavy = Color(0xFF07111F)
-val DarkSpaceBlue = Color(0xFF0A1726)
+// Primary Emerald / Pine Backgrounds (from user's reference image)
+val PineBlack = Color(0xFF040E0C)
+val DeepPine = Color(0xFF071B17)
+val ForestEmeraldDark = Color(0xFF0B2520)
 
-// Secondary Surfaces
-val DeepBlueMetallic = Color(0xFF0D1B2A)
-val DarkSteelBlue = Color(0xFF122538)
-val LayeredNavy = Color(0xFF152B40)
+// Secondary Emerald Surfaces & Cards
+val EmeraldSurface = Color(0xFF0E2B25)
+val EmeraldSurfaceVariant = Color(0xFF153B32)
+val EmeraldBorder = Color(0xFF1E4D42)
 
-// Primary AI Colors
-val ElectricCyan = Color(0xFF00D9FF)
-val IceBlue = Color(0xFF75DFFF)
-val HolographicBlue = Color(0xFF278BFF)
+// Luminous AI Mint / Emerald Glow Colors
+val LuminousMint = Color(0xFF2DE2B6)
+val BrightMint = Color(0xFF4EEDB2)
+val VividSeafoam = Color(0xFF1FCFA4)
+val DeepMintTeal = Color(0xFF124338)
 
 // Secondary Energy Colors
 val Amber = Color(0xFFFF9B36)
@@ -23,31 +24,43 @@ val WarmOrange = Color(0xFFFF6A24)
 val Gold = Color(0xFFE6B45C)
 
 // Typography Colors
-val TextPrimary = Color(0xFFE8F3FC)
-val TextSecondary = Color(0xFF91A8BB)
-val TextMuted = Color(0xFF60788D)
-val TextOnCyan = Color(0xFF001520)
+val TextPrimary = Color(0xFFEEFBF7)
+val TextSecondary = Color(0xFF96B8B0)
+val TextMuted = Color(0xFF658A82)
+val TextOnCyan = Color(0xFF031A15)
 
 // Status & Auxiliary
 val StatusError = Color(0xFFFF4D4D)
-val StatusSuccess = Color(0xFF00E676)
+val StatusSuccess = LuminousMint
 val StatusWarning = Amber
 
-// --- LEGACY MAPPINGS TO PREVENT BUILD ERRORS DURING REFACTORING ---
-val OledBlack = DeepBlack
-val DarkBackground = MidnightNavy
-val SurfaceDark = DeepBlueMetallic
-val SurfaceVariantDark = DarkSteelBlue
-val SurfaceBorderDark = LayeredNavy
+// --- ALIASED MAPPINGS FOR 100% SEAMLESS APP-WIDE THEME ADOPTION ---
+val DeepBlack = PineBlack
+val MidnightNavy = DeepPine
+val DarkSpaceBlue = ForestEmeraldDark
 
-val NeonCyan = ElectricCyan
-val CyberpunkBlue = IceBlue
-val AccentCyan = HolographicBlue
-val DeepCyan = DarkSpaceBlue
-val GlowCyan = ElectricCyan.copy(alpha = 0.4f)
-val GlowCyanBright = ElectricCyan.copy(alpha = 0.8f)
+val DeepBlueMetallic = EmeraldSurface
+val DarkSteelBlue = EmeraldSurfaceVariant
+val LayeredNavy = EmeraldBorder
 
-val NeonPurple = Color(0xFFB000FF)
-val NeonGreen = StatusSuccess
-val NeonYellow = StatusWarning
+val ElectricCyan = LuminousMint
+val IceBlue = BrightMint
+val HolographicBlue = VividSeafoam
+
+val OledBlack = PineBlack
+val DarkBackground = DeepPine
+val SurfaceDark = EmeraldSurface
+val SurfaceVariantDark = EmeraldSurfaceVariant
+val SurfaceBorderDark = EmeraldBorder
+
+val NeonCyan = LuminousMint
+val CyberpunkBlue = BrightMint
+val AccentCyan = VividSeafoam
+val DeepCyan = DeepMintTeal
+val GlowCyan = LuminousMint.copy(alpha = 0.4f)
+val GlowCyanBright = LuminousMint.copy(alpha = 0.8f)
+
+val NeonPurple = Color(0xFF8B5CF6)
+val NeonGreen = LuminousMint
+val NeonYellow = Color(0xFFFACC15)
 val NeonRed = StatusError
