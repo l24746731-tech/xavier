@@ -1,16 +1,18 @@
 package com.example.xavier.ui.screens.aihub
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.example.xavier.domain.engine.ModelManager
 import com.example.xavier.domain.engine.ModelState
 import com.example.xavier.ui.theme.*
@@ -20,6 +22,16 @@ fun XavierLocalAiScreen(
     modelManager: ModelManager
 ) {
     val state by modelManager.state.collectAsState()
+    var pendingImportModelId by remember { mutableStateOf<String?>(null) }
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        uri?.let { selectedUri ->
+            val modelId = pendingImportModelId ?: "gemma-4-e2b-it"
+            modelManager.importModelFromUri(selectedUri, modelId)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -39,6 +51,76 @@ fun XavierLocalAiScreen(
             style = Typography.bodyMedium,
             color = TextSecondary
         )
+
+        // Hardware Profile & Speed Benchmark Card
+        val coroutineScope = rememberCoroutineScope()
+        var isBenchmarking by remember { mutableStateOf(false) }
+
+        XavierCard(
+            modifier = Modifier.fillMaxWidth(),
+            borderColor = ElectricCyan.copy(alpha = 0.5f)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "HARDWARE ENGINE PROFILER",
+                        style = Typography.titleMedium,
+                        color = ElectricCyan
+                    )
+                    XavierStatusBadge(
+                        statusText = if (state.hardwareProfile.gpuAccelerationSupported) "GPU/NPU READY" else "CPU ONLY",
+                        badgeColor = StatusSuccess
+                    )
+                }
+
+                Text(
+                    text = "Cores: ${state.hardwareProfile.availableCores} • RAM: ~${state.hardwareProfile.totalRamGb}GB • Recommended: ${state.hardwareProfile.recommendedModelId}",
+                    style = Typography.bodySmall,
+                    color = TextSecondary
+                )
+
+                val bench = state.latestBenchmark
+                if (bench != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Throughput: %.1f tokens/sec".format(bench.tokensPerSecond),
+                            style = Typography.labelMedium,
+                            color = StatusSuccess
+                        )
+                        Text(
+                            text = "Latency: ${bench.latencyMs}ms",
+                            style = Typography.labelMedium,
+                            color = IceBlue
+                        )
+                    }
+                }
+
+                XavierButton(
+                    text = if (isBenchmarking) "RUNNING BENCHMARK..." else "RUN SPEED BENCHMARK",
+                    onClick = {
+                        if (!isBenchmarking) {
+                            isBenchmarking = true
+                            coroutineScope.launch {
+                                modelManager.runInferenceBenchmark()
+                                isBenchmarking = false
+                            }
+                        }
+                    },
+                    color = DeepBlueMetallic,
+                    textColor = ElectricCyan
+                )
+            }
+        }
 
         state.availableModels.forEach { model ->
             val isActive = state.activeModelId == model.id
@@ -136,14 +218,26 @@ fun XavierLocalAiScreen(
 
                     // Action Buttons Row
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (currentModelStatus == ModelState.NOT_DOWNLOADED || !isActive) {
                             XavierButton(
-                                text = "DOWNLOAD & INSTALL",
+                                text = "DOWNLOAD",
                                 onClick = { modelManager.downloadAndInstallModel(model.id) },
                                 color = DeepBlueMetallic
                             )
+                            if (model.format == "LiteRT-LM") {
+                                XavierButton(
+                                    text = "IMPORT (.litertlm)",
+                                    onClick = {
+                                        pendingImportModelId = model.id
+                                        filePickerLauncher.launch(arrayOf("*/*"))
+                                    },
+                                    color = LayeredNavy,
+                                    textColor = ElectricCyan
+                                )
+                            }
                         } else if (currentModelStatus == ModelState.DOWNLOADING) {
                             XavierButton(
                                 text = "CANCEL",
@@ -171,6 +265,17 @@ fun XavierLocalAiScreen(
                                 color = StatusError.copy(alpha = 0.2f),
                                 textColor = StatusError
                             )
+                            if (model.format == "LiteRT-LM") {
+                                XavierButton(
+                                    text = "IMPORT (.litertlm)",
+                                    onClick = {
+                                        pendingImportModelId = model.id
+                                        filePickerLauncher.launch(arrayOf("*/*"))
+                                    },
+                                    color = LayeredNavy,
+                                    textColor = ElectricCyan
+                                )
+                            }
                         }
                     }
 

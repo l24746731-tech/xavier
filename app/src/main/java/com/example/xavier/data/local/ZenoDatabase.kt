@@ -19,7 +19,7 @@ import com.example.xavier.data.models.MemoryItem
         CognitiveMemoryFts::class,
         GoalProjectEntity::class
     ],
-    version = 2, // Bumped version for FTS
+    version = 3, // Bumped version for ChatMessage attachment schema change
     exportSchema = false
 )
 @TypeConverters(Converters::class)

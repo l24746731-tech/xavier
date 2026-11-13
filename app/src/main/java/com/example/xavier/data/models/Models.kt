@@ -23,7 +23,10 @@ data class ChatMessage(
     val text: String,
     val timestamp: Long = System.currentTimeMillis(),
     val isVoice: Boolean = false,
-    val checklistItems: List<ChecklistItem> = emptyList()
+    val checklistItems: List<ChecklistItem> = emptyList(),
+    val attachmentUri: String? = null,
+    val attachmentType: String? = null,
+    val attachmentName: String? = null
 )
 
 enum class MessageSender {

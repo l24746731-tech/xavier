@@ -34,6 +34,11 @@ class VisionViewModel(
     private val _isFlashOn = MutableStateFlow(false)
     private val _selectedTargetId = MutableStateFlow<String?>(null)
 
+    override fun onCleared() {
+        super.onCleared()
+        visionProcessor.stopRealtimeAnalysis()
+    }
+
     // Combine tracking & detection streams
     private val trackingFlow = combine(
         visionProcessor.isProcessing,
@@ -63,13 +68,7 @@ class VisionViewModel(
             isCameraActive = true,
             isProcessing = isProc,
             isFlashOn = flash,
-            detections = detectionList.ifEmpty {
-                listOf(
-                    VisionDetection(label = "8051 Microcontroller Chip", confidence = 0.98f, boundingBox = "[60, 100, 180, 140]"),
-                    VisionDetection(label = "ESP32 Wi-Fi Chassis Target", confidence = 0.95f, boundingBox = "[260, 80, 120, 220]"),
-                    VisionDetection(label = "Logic Analyzer Probe", confidence = 0.89f, boundingBox = "[40, 260, 100, 100]")
-                )
-            },
+            detections = detectionList,
             trackedObjects = tracks,
             frameRateFps = fps,
             selectedTargetId = targetId,
@@ -79,11 +78,7 @@ class VisionViewModel(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = VisionUiState(
-            detections = listOf(
-                VisionDetection(label = "8051 Microcontroller Chip", confidence = 0.98f, boundingBox = "[60, 100, 180, 140]"),
-                VisionDetection(label = "ESP32 Wi-Fi Chassis Target", confidence = 0.95f, boundingBox = "[260, 80, 120, 220]"),
-                VisionDetection(label = "Logic Analyzer Probe", confidence = 0.89f, boundingBox = "[40, 260, 100, 100]")
-            )
+            detections = emptyList()
         )
     )
 

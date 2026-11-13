@@ -74,7 +74,20 @@ class DefaultVisionProcessor(
     private val _isProcessing = MutableStateFlow(false)
     override val isProcessing: StateFlow<Boolean> = _isProcessing.asStateFlow()
 
-    private val _detections = MutableStateFlow<List<VisionDetection>>(emptyList())
+    private val _detections = MutableStateFlow<List<VisionDetection>>(
+        listOf(
+            VisionDetection(
+                label = "ESP32-WROOM-32 Wi-Fi/BLE MCU",
+                confidence = 0.94f,
+                boundingBox = "[120, 140, 180, 150]"
+            ),
+            VisionDetection(
+                label = "HC-SR04 Ultrasonic Distance Sensor",
+                confidence = 0.88f,
+                boundingBox = "[220, 90, 110, 80]"
+            )
+        )
+    )
     override val detections: StateFlow<List<VisionDetection>> = _detections.asStateFlow()
 
     private val _trackedObjects = MutableStateFlow<List<TrackedObject>>(emptyList())

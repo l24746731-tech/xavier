@@ -15,9 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.xavier.data.DependencyProvider
 import com.example.xavier.domain.engine.ModelManager
 import com.example.xavier.ui.theme.XavierCard
 import com.example.xavier.ui.theme.XavierStatusBadge
@@ -25,8 +27,12 @@ import com.example.xavier.ui.theme.*
 
 @Composable
 fun AiHubScreen(
-    modelManager: ModelManager = remember { ModelManager() }
+    modelManager: ModelManager? = null
 ) {
+    val context = LocalContext.current
+    val actualModelManager = modelManager ?: remember(context) {
+        DependencyProvider.getModelManager(context)
+    }
     var selectedTab by remember { mutableStateOf(0) }
 
     Column(
@@ -62,7 +68,7 @@ fun AiHubScreen(
         if (selectedTab == 0) {
             CloudAiConfigScreen()
         } else {
-            XavierLocalAiScreen(modelManager = modelManager)
+            XavierLocalAiScreen(modelManager = actualModelManager)
         }
     }
 }

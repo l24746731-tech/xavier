@@ -1,5 +1,6 @@
 package com.example.xavier.ui.screens.memory
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,10 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.xavier.data.DependencyProvider
 import com.example.xavier.data.models.MemoryItem
+import com.example.xavier.domain.engine.MemoryStore
 import com.example.xavier.ui.theme.CyberpunkBlue
 import com.example.xavier.ui.theme.NeonCyan
 import com.example.xavier.ui.theme.NeonPurple
@@ -66,9 +72,34 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * ViewModel Factory for MemoryViewModel, providing Room-backed memory store
+ * via DependencyProvider. Used by XavierMemoryScreen to display persistent
+ * user memories instead of hardcoded fake data.
+ */
+class MemoryViewModelFactory(
+    private val memoryStore: MemoryStore
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(MemoryViewModel::class.java)) {
+            return MemoryViewModel(memoryStore) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+    }
+}
+
+/**
+ * Composable for the Memory screen, displaying persistent Room-backed memories.
+ * Uses RoomMemoryStore via DependencyProvider for production data,
+ * with fallback to DefaultMemoryStore for test compatibility.
+ */
 @Composable
 fun XavierMemoryScreen(
-    viewModel: MemoryViewModel = viewModel()
+    context: Context = LocalContext.current,
+    viewModel: MemoryViewModel = viewModel(
+        factory = MemoryViewModelFactory(DependencyProvider.getMemoryStore(context))
+    )
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -262,7 +293,7 @@ fun LocalPrivacyBanner() {
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "🔒 100% Local Encrypted Memory - Never Sent to Cloud",
+                text = "100% Local Encrypted Memory - Never Sent to Cloud",
                 style = Typography.labelSmall,
                 color = NeonCyan
             )

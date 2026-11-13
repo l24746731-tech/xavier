@@ -38,11 +38,22 @@ data class SettingsUiState(
     val systemStatus: String = "ALL MODULES OK"
 )
 
-class SettingsViewModel : ViewModel() {
-    private val _uiState = MutableStateFlow(SettingsUiState())
+class SettingsViewModel(private val context: android.content.Context? = null) : ViewModel() {
+    private val prefs = context?.getSharedPreferences("xavier_local_ai_prefs", android.content.Context.MODE_PRIVATE)
+
+    private val _uiState = MutableStateFlow(SettingsUiState(
+        aiProviderMode = prefs?.getString("ai_provider_mode", null)?.let {
+            try { AiProviderMode.valueOf(it) } catch (_: Exception) { AiProviderMode.LOCAL }
+        } ?: AiProviderMode.LOCAL,
+        geminiApiKey = prefs?.getString("gemini_api_key", "") ?: "",
+        allowMemorySharingWithGemini = prefs?.getBoolean("allow_memory_sharing", false) ?: false,
+        isVoiceFeedbackEnabled = prefs?.getBoolean("voice_feedback", true) ?: true,
+        isZeroCloudData = prefs?.getBoolean("zero_cloud_data", true) ?: true
+    ))
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     fun updateAiProviderMode(mode: AiProviderMode) {
+        prefs?.edit()?.putString("ai_provider_mode", mode.name)?.apply()
         _uiState.value = _uiState.value.copy(
             aiProviderMode = mode,
             diagnosticsLogs = _uiState.value.diagnosticsLogs + "[AI ROUTER] Mode changed to $mode"
@@ -50,14 +61,17 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun updateGeminiApiKey(key: String) {
+        prefs?.edit()?.putString("gemini_api_key", key)?.apply()
         _uiState.value = _uiState.value.copy(geminiApiKey = key)
     }
 
     fun updateGeminiModelName(model: String) {
+        prefs?.edit()?.putString("gemini_model_name", model)?.apply()
         _uiState.value = _uiState.value.copy(geminiModelName = model)
     }
 
     fun toggleMemorySharingWithGemini(allow: Boolean) {
+        prefs?.edit()?.putBoolean("allow_memory_sharing", allow)?.apply()
         _uiState.value = _uiState.value.copy(allowMemorySharingWithGemini = allow)
     }
 
@@ -94,6 +108,7 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun toggleVoiceFeedback(enabled: Boolean) {
+        prefs?.edit()?.putBoolean("voice_feedback", enabled)?.apply()
         _uiState.value = _uiState.value.copy(isVoiceFeedbackEnabled = enabled)
     }
 
@@ -110,6 +125,7 @@ class SettingsViewModel : ViewModel() {
     }
 
     fun toggleZeroCloudData(enabled: Boolean) {
+        prefs?.edit()?.putBoolean("zero_cloud_data", enabled)?.apply()
         _uiState.value = _uiState.value.copy(isZeroCloudData = enabled)
     }
 

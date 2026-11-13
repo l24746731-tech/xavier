@@ -75,9 +75,16 @@ import com.example.xavier.ui.theme.glowingBorder
 import java.util.Locale
 
 @Composable
-fun XavierSettingsScreen(
-    viewModel: SettingsViewModel = viewModel()
-) {
+fun XavierSettingsScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val viewModel: SettingsViewModel = viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                return SettingsViewModel(context) as T
+            }
+        }
+    )
     val uiState by viewModel.uiState.collectAsState()
 
     Column(

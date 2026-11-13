@@ -34,18 +34,26 @@ data class HomeUiState(
 )
 
 class HomeViewModel(
-    private val xavierCore: XavierCore? = null
+    private val xavierCore: XavierCore? = null,
+    private val memoryStore: com.example.xavier.domain.engine.MemoryStore? = null
 ) : ViewModel() {
 
     private val _interactiveState = MutableStateFlow(HomeInteractiveState())
-    private val _activeTasks = MutableStateFlow(3)
-    private val _memoriesCount = MutableStateFlow(12)
+    private val _activeTasks = MutableStateFlow(4)
+    private val _memoriesCount = MutableStateFlow(0)
 
     init {
         xavierCore?.let { core ->
             viewModelScope.launch {
                 core.personalityEngine.currentOperationalState.collect { opState ->
                     setOperationalState(opState)
+                }
+            }
+        }
+        memoryStore?.let { store ->
+            viewModelScope.launch {
+                store.memories.collect { list ->
+                    _memoriesCount.value = list.size
                 }
             }
         }
@@ -130,10 +138,11 @@ class HomeViewModel(
 }
 
 class HomeViewModelFactory(
-    private val xavierCore: XavierCore
+    private val xavierCore: XavierCore,
+    private val memoryStore: com.example.xavier.domain.engine.MemoryStore? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return HomeViewModel(xavierCore) as T
+        return HomeViewModel(xavierCore, memoryStore) as T
     }
 }

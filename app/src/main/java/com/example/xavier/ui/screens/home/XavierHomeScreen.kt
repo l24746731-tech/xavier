@@ -69,6 +69,7 @@ import com.example.xavier.ui.theme.DeepCyan
 import com.example.xavier.ui.theme.NeonCyan
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.example.xavier.data.DependencyProvider
 import com.example.xavier.ui.theme.NeonGreen
 import com.example.xavier.ui.theme.NeonPurple
@@ -91,7 +92,10 @@ fun XavierHomeScreen(
     val context = LocalContext.current
     val actualViewModel: HomeViewModel = viewModel ?: viewModel(
         factory = remember(context) {
-            HomeViewModelFactory(DependencyProvider.getXavierCore(context))
+            HomeViewModelFactory(
+                xavierCore = DependencyProvider.getXavierCore(context),
+                memoryStore = DependencyProvider.getMemoryStore(context)
+            )
         }
     )
     val uiState by actualViewModel.uiState.collectAsState()
@@ -149,12 +153,30 @@ fun XavierHomeScreen(
             }
         }
 
-        // 2. UPPER HALF — Free Floating Holographic Core
-        Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
-            com.example.xavier.ui.components.XavierHolographicCore(
-                operationalState = uiState.operationalState,
-                modifier = Modifier.fillMaxSize()
-            )
+        // 2. UPPER HALF — Free Floating Holographic Core or MA Robot Companion Face
+        var isRobotFaceMode by remember { androidx.compose.runtime.mutableStateOf(false) }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+                .clip(RoundedCornerShape(16.dp))
+        ) {
+            if (isRobotFaceMode) {
+                com.example.xavier.ui.components.MARobotFace(
+                    state = uiState.operationalState,
+                    latestReply = uiState.greetingSubtext,
+                    modifier = Modifier.fillMaxSize(),
+                    onFaceTap = { isRobotFaceMode = false }
+                )
+            } else {
+                com.example.xavier.ui.components.XavierHolographicCore(
+                    operationalState = uiState.operationalState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { isRobotFaceMode = true }
+                )
+            }
         }
 
         // 3. Operational State Bar (Debug/Override)

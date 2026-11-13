@@ -4,7 +4,43 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="ebb10f0d-0722-46da-b3dd-a87f773ad099" name="Changes" comment="" />
+    <list default="true" id="ebb10f0d-0722-46da-b3dd-a87f773ad099" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../.idea/deploymentTargetSelector.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../.idea/deploymentTargetSelector.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../XAVIER_PROGRESS.md" beforeDir="false" afterPath="$PROJECT_DIR$/../XAVIER_PROGRESS.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/../app/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/AndroidManifest.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/AndroidManifest.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/XavierApplication.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/XavierApplication.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/DependencyProvider.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/DependencyProvider.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/local/ConversationHistoryDao.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/local/ConversationHistoryDao.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/local/ZenoDatabase.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/local/ZenoDatabase.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/models/Models.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/models/Models.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/repository/ConversationRepository.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/data/repository/ConversationRepository.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/AiRouter.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/AiRouter.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/CentralRobotCommandPipeline.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/CentralRobotCommandPipeline.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/Esp32RobotConnector.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/Esp32RobotConnector.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/LocalAiEngine.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/LocalAiEngine.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/ModelDownloader.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/ModelDownloader.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/ModelManager.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/ModelManager.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/RobotCommunicationPipeline.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/RobotCommunicationPipeline.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/VisionProcessor.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/VisionProcessor.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/XavierMindCognitiveLoop.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/domain/engine/XavierMindCognitiveLoop.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/navigation/XavierBottomBar.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/navigation/XavierBottomBar.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/components/XavierTopBar.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/components/XavierTopBar.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/aihub/AiHubScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/aihub/AiHubScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/aihub/XavierLocalAiScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/aihub/XavierLocalAiScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/chat/ChatViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/chat/ChatViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/chat/XavierChatScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/chat/XavierChatScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/home/HomeViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/home/HomeViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/home/XavierHomeScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/home/XavierHomeScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/settings/SettingsViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/settings/SettingsViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/settings/XavierSettingsScreen.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/settings/XavierSettingsScreen.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/vision/VisionViewModel.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/main/java/com/example/xavier/ui/screens/vision/VisionViewModel.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/test/java/com/example/xavier/ViewModelsTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/test/java/com/example/xavier/ViewModelsTest.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../app/src/test/java/com/example/xavier/XavierCoreSystemsTest.kt" beforeDir="false" afterPath="$PROJECT_DIR$/../app/src/test/java/com/example/xavier/XavierCoreSystemsTest.kt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../gradle/libs.versions.toml" beforeDir="false" afterPath="$PROJECT_DIR$/../gradle/libs.versions.toml" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -12,6 +48,9 @@
   </component>
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
   </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 3,
@@ -22,22 +61,27 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "com.google.services.firebase.aqiPopupShown": "true",
-    "kotlin-language-version-configured": "true",
-    "project.structure.last.edited": "SDKs",
-    "project.structure.proportion": "0.15",
-    "project.structure.side.proportion": "0.2",
-    "settings.editor.selected.configurable": "com.android.studio.ml.bot.mainConfigurable"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;com.google.services.firebase.aqiPopupShown&quot;: &quot;true&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;fix/litertlm-gemma-integration&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.android.studio.ml.bot.mainConfigurable&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;
   }
-}]]></component>
+}</component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="ebb10f0d-0722-46da-b3dd-a87f773ad099" name="Changes" comment="" />

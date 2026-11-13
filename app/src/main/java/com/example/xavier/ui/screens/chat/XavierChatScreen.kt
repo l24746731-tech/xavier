@@ -68,7 +68,7 @@ fun XavierChatScreen(
             ChatViewModelFactory(
                 conversationRepository = RepositoryProvider.getConversationRepository(context),
                 memoryRepository = RepositoryProvider.getMemoryRepository(context),
-                aiEngine = DependencyProvider.getAiRouter(),
+                aiEngine = DependencyProvider.getAiRouter(context),
                 voiceController = DependencyProvider.getVoiceController(context),
                 cognitiveLoop = DependencyProvider.getCognitiveLoop(context)
             )
@@ -85,7 +85,23 @@ fun XavierChatScreen(
         }
     }
 
-    LaunchedEffect(uiState.messages.size) {
+    val mediaLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri?.let {
+            val typeStr = context.contentResolver.getType(it) ?: "media/file"
+            val mimeCategory = when {
+                typeStr.startsWith("image/") -> "image"
+                typeStr.startsWith("video/") -> "video"
+                else -> "file"
+            }
+            val fileName = it.lastPathSegment?.substringAfterLast('/') ?: "Attachment"
+            actualViewModel.setAttachment(it.toString(), mimeCategory, fileName)
+        }
+    }
+
+    val lastMessageText = uiState.messages.lastOrNull()?.text
+    LaunchedEffect(uiState.messages.size, lastMessageText, uiState.isAiThinking) {
         if (uiState.messages.isNotEmpty()) {
             listState.animateScrollToItem(uiState.messages.size - 1)
         }
@@ -103,6 +119,8 @@ fun XavierChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp)
         ) {
             // 1. TOP HEADER (Matching reference image: Menu button | Glowing Pulse Pill | New Chat button)
@@ -293,7 +311,7 @@ fun XavierChatScreen(
                 }
             }
 
-            // 4. PRE-PROMPT FILTER CHIPS (Matching: Deep Think (R1) | Search | Local AI)
+            // 4. PRE-PROMPT FEATURE TOGGLE OPTIONS (Deep Think R1 | Search | Local AI | Vision Track)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -304,23 +322,74 @@ fun XavierChatScreen(
                 FilterPillChip(
                     icon = Icons.Rounded.Psychology,
                     label = "Deep Think (R1)",
-                    onClick = { actualViewModel.onSuggestionClicked("explain") }
+                    isActive = uiState.isDeepThinkEnabled,
+                    onClick = { actualViewModel.toggleDeepThink() }
                 )
                 FilterPillChip(
                     icon = Icons.Rounded.Language,
                     label = "Search",
-                    onClick = { actualViewModel.onSuggestionClicked("summarize") }
+                    isActive = uiState.isSearchEnabled,
+                    onClick = { actualViewModel.toggleSearch() }
                 )
                 FilterPillChip(
                     icon = Icons.Rounded.Memory,
                     label = "Local AI",
-                    onClick = { actualViewModel.onSuggestionClicked("code") }
+                    isActive = uiState.isLocalAiOnly,
+                    onClick = { actualViewModel.toggleLocalAi() }
                 )
                 FilterPillChip(
                     icon = Icons.Rounded.CenterFocusStrong,
                     label = "Vision Track",
-                    onClick = { actualViewModel.onSuggestionClicked("plan") }
+                    isActive = uiState.isVisionTrackEnabled,
+                    onClick = { actualViewModel.toggleVisionTrack() }
                 )
+            }
+
+            // 4.5. ATTACHMENT PREVIEW BADGE (when a file/image/video is uploaded)
+            if (uiState.attachedUri != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = EmeraldCardBg,
+                    border = BorderStroke(1.dp, LuminousMintGlow.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = when (uiState.attachedType) {
+                                    "image" -> Icons.Rounded.Image
+                                    "video" -> Icons.Rounded.Videocam
+                                    else -> Icons.Rounded.Description
+                                },
+                                contentDescription = "Attached File",
+                                tint = LuminousMintGlow,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = uiState.attachedName ?: "Attachment",
+                                style = Typography.bodyMedium.copy(fontSize = 13.sp, color = TextPrimary)
+                            )
+                        }
+                        IconButton(
+                            onClick = { actualViewModel.clearAttachment() },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Remove Attachment",
+                                tint = TextMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             // 5. SIGNATURE FLOATING INPUT CAPSULE & STANDALONE MIC BUTTON
@@ -335,29 +404,29 @@ fun XavierChatScreen(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp),
-                    shape = RoundedCornerShape(28.dp),
+                        .heightIn(min = 52.dp, max = 120.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = EmeraldCardBg,
                     border = BorderStroke(1.dp, EmeraldCardBorder)
                 ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 8.dp),
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Left Attachment "+" button
+                        // Left Attachment "+" button (Launches File / Image / Video Picker)
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .clickable { actualViewModel.onSuggestionClicked("plan") },
+                                .clickable { mediaLauncher.launch("*/*") },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Add,
                                 contentDescription = "Add Attachment",
-                                tint = TextSecondary,
+                                tint = LuminousMintGlow,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -383,27 +452,43 @@ fun XavierChatScreen(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Normal
                                 ),
+                                maxLines = 4,
                                 cursorBrush = SolidColor(LuminousMintGlow),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
-                        // Slanted Send Airplane Button
+                        // Send or Stop Generation Button
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(PulsePillBg)
-                                .border(1.dp, LuminousMintGlow.copy(alpha = 0.4f), CircleShape)
-                                .clickable { actualViewModel.sendMessage() },
+                                .background(if (uiState.isAiThinking) DeepBlack else PulsePillBg)
+                                .border(1.dp, if (uiState.isAiThinking) NeonRed.copy(alpha = 0.6f) else LuminousMintGlow.copy(alpha = 0.4f), CircleShape)
+                                .clickable {
+                                    if (uiState.isAiThinking) {
+                                        actualViewModel.stopGeneration()
+                                    } else {
+                                        actualViewModel.sendMessage()
+                                    }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Send,
-                                contentDescription = "Send",
-                                tint = LuminousMintGlow,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            if (uiState.isAiThinking) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Stop,
+                                    contentDescription = "Stop",
+                                    tint = NeonRed,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                                    contentDescription = "Send",
+                                    tint = LuminousMintGlow,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -443,17 +528,24 @@ fun XavierChatScreen(
 
 /**
  * Filter Chip matching the reference image's sleek dark pill buttons.
+ * Supports active feature mode toggle styling.
  */
 @Composable
 private fun FilterPillChip(
     icon: ImageVector,
     label: String,
+    isActive: Boolean = false,
     onClick: () -> Unit
 ) {
+    val bgColor = if (isActive) PulsePillBg else EmeraldCardBg
+    val borderColor = if (isActive) LuminousMintGlow else EmeraldCardBorder
+    val iconTint = if (isActive) BrightMintAccent else LuminousMintGlow
+    val textColor = if (isActive) TextPrimary else TextSecondary
+
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = EmeraldCardBg,
-        border = BorderStroke(1.dp, EmeraldCardBorder),
+        color = bgColor,
+        border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
             .height(36.dp)
             .clickable { onClick() }
@@ -465,14 +557,15 @@ private fun FilterPillChip(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = LuminousMintGlow,
+                tint = iconTint,
                 modifier = Modifier.size(15.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
                 style = Typography.labelMedium,
-                color = TextSecondary,
+                color = textColor,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                 fontSize = 13.sp
             )
         }
@@ -530,11 +623,38 @@ fun ModernLuminChatBubble(
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.widthIn(max = 280.dp)
             ) {
-                Text(
-                    text = message.text,
-                    style = Typography.bodyLarge.copy(fontSize = 15.sp, color = TextPrimary),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    if (message.attachmentUri != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .padding(bottom = 6.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x33000000))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = when (message.attachmentType) {
+                                    "image" -> Icons.Rounded.Image
+                                    "video" -> Icons.Rounded.Videocam
+                                    else -> Icons.Rounded.Description
+                                },
+                                contentDescription = "Attached File",
+                                tint = LuminousMintGlow,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = message.attachmentName ?: "Attached File",
+                                style = Typography.bodySmall.copy(fontSize = 12.sp, color = TextPrimary)
+                            )
+                        }
+                    }
+                    Text(
+                        text = message.text,
+                        style = Typography.bodyLarge.copy(fontSize = 15.sp, color = TextPrimary)
+                    )
+                }
             }
         }
     } else {

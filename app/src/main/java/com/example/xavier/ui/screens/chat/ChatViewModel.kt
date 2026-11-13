@@ -9,10 +9,15 @@ import com.example.xavier.data.models.MessageSender
 import com.example.xavier.data.repository.ConversationRepository
 import com.example.xavier.data.repository.MemoryRepository
 import com.example.xavier.domain.engine.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 data class ChatUiState(
     val messages: List<ChatMessage> = listOf(
@@ -31,6 +36,13 @@ data class ChatUiState(
         )
     ),
     val inputText: String = "",
+    val attachedUri: String? = null,
+    val attachedType: String? = null,
+    val attachedName: String? = null,
+    val isDeepThinkEnabled: Boolean = false,
+    val isSearchEnabled: Boolean = false,
+    val isLocalAiOnly: Boolean = false,
+    val isVisionTrackEnabled: Boolean = false,
     val isAiThinking: Boolean = false,
     val isListening: Boolean = false,
     val isSpeaking: Boolean = false,
@@ -48,6 +60,8 @@ class ChatViewModel(
 
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
+
+    private var generationJob: Job? = null
 
     init {
         conversationRepository?.let { repo ->
@@ -70,10 +84,50 @@ class ChatViewModel(
                 }
             }
         }
+
+        viewModelScope.launch {
+            voiceController.lastRecognizedSpeech.collect { speech ->
+                if (_uiState.value.isListening) {
+                    _uiState.value = _uiState.value.copy(inputText = speech)
+                }
+            }
+        }
     }
 
     fun onInputTextChanged(newText: String) {
         _uiState.value = _uiState.value.copy(inputText = newText)
+    }
+
+    fun toggleDeepThink() {
+        _uiState.value = _uiState.value.copy(isDeepThinkEnabled = !_uiState.value.isDeepThinkEnabled)
+    }
+
+    fun toggleSearch() {
+        _uiState.value = _uiState.value.copy(isSearchEnabled = !_uiState.value.isSearchEnabled)
+    }
+
+    fun toggleLocalAi() {
+        _uiState.value = _uiState.value.copy(isLocalAiOnly = !_uiState.value.isLocalAiOnly)
+    }
+
+    fun toggleVisionTrack() {
+        _uiState.value = _uiState.value.copy(isVisionTrackEnabled = !_uiState.value.isVisionTrackEnabled)
+    }
+
+    fun setAttachment(uri: String, type: String, name: String) {
+        _uiState.value = _uiState.value.copy(
+            attachedUri = uri,
+            attachedType = type,
+            attachedName = name
+        )
+    }
+
+    fun clearAttachment() {
+        _uiState.value = _uiState.value.copy(
+            attachedUri = null,
+            attachedType = null,
+            attachedName = null
+        )
     }
 
     fun onSuggestionClicked(suggestion: String) {
@@ -89,42 +143,194 @@ class ChatViewModel(
 
     fun sendMessage() {
         val text = _uiState.value.inputText.trim()
-        if (text.isEmpty()) return
+        val attUri = _uiState.value.attachedUri
+        val attType = _uiState.value.attachedType
+        val attName = _uiState.value.attachedName
 
-        val userMsg = ChatMessage(sender = MessageSender.USER, text = text)
+        if (text.isEmpty() && attUri == null) return
+
+        val userMsgText = if (text.isEmpty()) "Uploaded attachment: ${attName ?: "media"}" else text
+
+        val userMsg = ChatMessage(
+            sender = MessageSender.USER,
+            text = userMsgText,
+            attachmentUri = attUri,
+            attachmentType = attType,
+            attachmentName = attName
+        )
+
+        val isDeepThink = _uiState.value.isDeepThinkEnabled
+        val isSearch = _uiState.value.isSearchEnabled
+        val isVision = _uiState.value.isVisionTrackEnabled
 
         _uiState.value = _uiState.value.copy(
             messages = _uiState.value.messages + userMsg,
             inputText = "",
+            attachedUri = null,
+            attachedType = null,
+            attachedName = null,
             isAiThinking = true
         )
 
-        viewModelScope.launch {
+        generationJob?.cancel()
+        generationJob = viewModelScope.launch {
             conversationRepository?.insertMessage(userMsg)
 
-            val responseText = if (cognitiveLoop != null) {
-                cognitiveLoop.executeCognitiveCycle(text)
-            } else {
-                aiEngine.generateResponse(text)
+            // Construct effective system-guided prompt
+            val promptBuilder = StringBuilder()
+            if (isDeepThink) {
+                promptBuilder.append("[DEEP THINKING (R1) MODE ACTIVE: Perform step-by-step logic and allocate expanded reasoning token budget.]\n")
+            }
+            if (isSearch) {
+                promptBuilder.append("[SEARCH / KNOWLEDGE RETRIEVAL MODE ACTIVE: Cross-reference external knowledge context.]\n")
+            }
+            if (isVision) {
+                promptBuilder.append("[VISION TRACK MODE ACTIVE: Synthesize spatial sensor and camera telemetry.]\n")
+            }
+            if (attUri != null) {
+                promptBuilder.append("[ATTACHMENT: Name=${attName ?: "file"}, Type=${attType ?: "media"}, URI=$attUri]\n")
+            }
+            promptBuilder.append(userMsgText)
+
+            val fullPrompt = promptBuilder.toString()
+            val aiMsgId = UUID.randomUUID().toString()
+
+            val placeholderAiMsg = ChatMessage(
+                id = aiMsgId,
+                sender = MessageSender.XAVIER,
+                text = "..."
+            )
+
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(
+                    messages = _uiState.value.messages + placeholderAiMsg
+                )
             }
 
-            val checklist = when {
-                text.contains("plan", ignoreCase = true) || text.contains("study", ignoreCase = true) -> listOf(
-                    ChecklistItem(title = "Read Chapter 4: Interrupt Vectors", isChecked = false),
-                    ChecklistItem(title = "Simulate 8051 Code in Keil / Proteus", isChecked = false),
-                    ChecklistItem(title = "Flash ESP32 Firmware Update", isChecked = false)
-                )
-                text.contains("code", ignoreCase = true) -> listOf(
-                    ChecklistItem(title = "Configure TMOD = 0x01 (Timer 0 Mode 1)", isChecked = true),
-                    ChecklistItem(title = "Set TH0 and TL0 initial values", isChecked = false),
-                    ChecklistItem(title = "Enable TR0 and monitor TF0 flag", isChecked = false)
-                )
-                text.contains("explain", ignoreCase = true) -> listOf(
-                    ChecklistItem(title = "IE Register: EA, EX0, ET0, EX1, ET1, ES", isChecked = false),
-                    ChecklistItem(title = "IP Register: Interrupt Priority levels", isChecked = false)
-                )
-                else -> emptyList()
+            var accumulatedText = ""
+            try {
+                if (cognitiveLoop != null) {
+                    cognitiveLoop.executeCognitiveCycleStream(fullPrompt).collect { tokenChunk ->
+                        accumulatedText += tokenChunk
+                        val currentText = accumulatedText
+                        withContext(Dispatchers.Main) {
+                            _uiState.value = _uiState.value.copy(
+                                messages = _uiState.value.messages.map { m ->
+                                    if (m.id == aiMsgId) m.copy(text = currentText) else m
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    aiEngine.streamResponse(fullPrompt).collect { tokenChunk ->
+                        accumulatedText += tokenChunk
+                        val currentText = accumulatedText
+                        withContext(Dispatchers.Main) {
+                            _uiState.value = _uiState.value.copy(
+                                messages = _uiState.value.messages.map { m ->
+                                    if (m.id == aiMsgId) m.copy(text = currentText) else m
+                                }
+                            )
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                withContext(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(isAiThinking = false)
+                }
+                return@launch
+            } catch (e: Exception) {
+                accumulatedText = "Error generating response: ${e.message}"
             }
+
+            val responseContent = accumulatedText.ifEmpty { "System processing complete." }
+            val checklist = createChecklistForPrompt(responseContent)
+
+            val finalAiMsg = ChatMessage(
+                id = aiMsgId,
+                sender = MessageSender.XAVIER,
+                text = responseContent,
+                checklistItems = checklist
+            )
+
+            conversationRepository?.insertMessage(finalAiMsg)
+
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(
+                    messages = _uiState.value.messages.map { m ->
+                        if (m.id == aiMsgId) finalAiMsg else m
+                    },
+                    isAiThinking = false
+                )
+            }
+        }
+    }
+
+    fun stopGeneration() {
+        generationJob?.cancel()
+        generationJob = null
+        viewModelScope.launch {
+            aiEngine.cancelProcess()
+        }
+        _uiState.value = _uiState.value.copy(isAiThinking = false)
+    }
+
+    fun sendVoiceMessage(spokenText: String) {
+        onInputTextChanged(spokenText)
+        sendMessage()
+    }
+
+    fun clearChatHistory() {
+        generationJob?.cancel()
+        viewModelScope.launch {
+            conversationRepository?.clearAllMessages()
+            _uiState.value = _uiState.value.copy(
+                messages = listOf(
+                    ChatMessage(
+                        sender = MessageSender.SYSTEM,
+                        text = "XAVIER Session Cleared. Ready for new instructions."
+                    )
+                ),
+                isAiThinking = false
+            )
+        }
+    }
+
+    fun switchAiMode(mode: AiProviderMode) {
+        _uiState.value = _uiState.value.copy(currentProviderMode = mode)
+    }
+
+    fun regenerateLastResponse() {
+        val messages = _uiState.value.messages
+        val lastUserMsg = messages.lastOrNull { it.sender == MessageSender.USER } ?: return
+
+        val trimmedMessages = if (messages.lastOrNull()?.sender == MessageSender.XAVIER) {
+            messages.dropLast(1)
+        } else {
+            messages
+        }
+
+        _uiState.value = _uiState.value.copy(
+            messages = trimmedMessages,
+            isAiThinking = true
+        )
+
+        generationJob?.cancel()
+        generationJob = viewModelScope.launch {
+            val responseText = try {
+                if (cognitiveLoop != null) {
+                    cognitiveLoop.executeCognitiveCycle(lastUserMsg.text)
+                } else {
+                    aiEngine.generateResponse(lastUserMsg.text)
+                }
+            } catch (e: CancellationException) {
+                _uiState.value = _uiState.value.copy(isAiThinking = false)
+                return@launch
+            } catch (e: Exception) {
+                "Error generating response: ${e.message}"
+            }
+
+            val checklist = createChecklistForPrompt(responseText)
 
             val aiMsg = ChatMessage(
                 sender = MessageSender.XAVIER,
@@ -140,30 +346,18 @@ class ChatViewModel(
         }
     }
 
-    fun sendVoiceMessage(spokenText: String) {
-        onInputTextChanged(spokenText)
-        sendMessage()
-    }
-
-    fun clearChatHistory() {
-        _uiState.value = _uiState.value.copy(
-            messages = listOf(
-                ChatMessage(
-                    sender = MessageSender.SYSTEM,
-                    text = "XAVIER Session Cleared. Ready for new instructions."
-                )
-            )
-        )
-    }
-
-    fun switchAiMode(mode: AiProviderMode) {
-        _uiState.value = _uiState.value.copy(currentProviderMode = mode)
-    }
-
-    fun regenerateLastResponse() {
-        val lastUserMsg = _uiState.value.messages.lastOrNull { it.sender == MessageSender.USER } ?: return
-        onInputTextChanged(lastUserMsg.text)
-        sendMessage()
+    private fun createChecklistForPrompt(responseText: String): List<ChecklistItem> {
+        val checklist = mutableListOf<ChecklistItem>()
+        val lines = responseText.split("\n")
+        for (line in lines) {
+            val trimmed = line.trim()
+            if (trimmed.startsWith("- [ ]") || trimmed.startsWith("* [ ]")) {
+                checklist.add(ChecklistItem(title = trimmed.substring(5).trim(), isChecked = false))
+            } else if (trimmed.startsWith("- [x]") || trimmed.startsWith("* [x]") || trimmed.startsWith("- [X]")) {
+                checklist.add(ChecklistItem(title = trimmed.substring(5).trim(), isChecked = true))
+            }
+        }
+        return checklist
     }
 
     fun toggleChecklistItem(messageId: String, checklistItemId: String) {

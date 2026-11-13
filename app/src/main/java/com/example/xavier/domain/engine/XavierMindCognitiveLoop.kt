@@ -3,9 +3,11 @@ package com.example.xavier.domain.engine
 import com.example.xavier.data.local.CognitiveMemoryDao
 import com.example.xavier.data.models.CognitiveMemoryEntity
 import com.example.xavier.data.models.MemoryLayer
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 
 enum class CognitiveCyclePhase {
     IDLE,
@@ -40,174 +42,421 @@ data class CognitiveLoopState(
 
 /**
  * XAVIER MIND Cognitive Processing Engine with Autonomous Multi-Step ReAct Agent Loop.
- * Coordinates Perception, Multi-Step Goal Decomposition, ReAct Execution, Multi-Layer Memory Recall,
- * World Model grounding, Tool Action Execution, and Continuous Fact Learning.
+ * Coordinates Intent Classification, Genuine Streaming, Context Segregation, Multi-Layer Memory Recall,
+ * World Model grounding, Structured Tool Calling, and Continuous Fact Learning.
  */
 class XavierMindCognitiveLoop(
     private val aiRouter: LocalAiEngine,
     private val identityEngine: IdentityEngine = IdentityEngine(),
     private val worldModelEngine: WorldModelEngine? = null,
     private val toolExecutionManager: ToolExecutionManager? = null,
-    private val cognitiveMemoryDao: CognitiveMemoryDao? = null
+    private val cognitiveMemoryDao: CognitiveMemoryDao? = null,
+    private val fastPathReflexEngine: FastPathReflexEngine = FastPathReflexEngine(worldModelEngine),
+    private val verificationLoop: AutonomousVerificationLoop = AutonomousVerificationLoop(worldModelEngine),
+    private val inContextTrainingEngine: InContextTrainingEngine = InContextTrainingEngine(cognitiveMemoryDao),
+    private val intentClassifier: IntentClassifier = IntentClassifier(),
+    private val capabilityRegistry: CapabilityRegistry? = null
 ) {
     private val _loopState = MutableStateFlow(CognitiveLoopState())
     val loopState: StateFlow<CognitiveLoopState> = _loopState.asStateFlow()
 
     suspend fun executeCognitiveCycle(rawInput: String): String {
-        // 1. PERCEIVE
-        val initialSteps = mutableListOf<AgentThoughtStep>()
-        _loopState.value = CognitiveLoopState(
-            currentPhase = CognitiveCyclePhase.PERCEIVE,
-            activeIntent = "Ingesting Query: $rawInput",
-            activeGoal = rawInput
-        )
+        try {
+            val initialSteps = mutableListOf<AgentThoughtStep>()
 
-        // 2. UNDERSTAND & GOAL DECOMPOSITION
-        _loopState.value = _loopState.value.copy(
-            currentPhase = CognitiveCyclePhase.UNDERSTAND,
-            activeIntent = "Goal Decomposition & Intent Parsing"
-        )
-        val lowerInput = rawInput.lowercase().trim()
+            // 1. PERCEIVE & INTENT CLASSIFICATION
+            _loopState.value = CognitiveLoopState(
+                currentPhase = CognitiveCyclePhase.PERCEIVE,
+                activeIntent = "Ingesting Query: $rawInput",
+                activeGoal = rawInput
+            )
 
-        // 3. RECALL & WORLD MODEL GROUNDING
-        _loopState.value = _loopState.value.copy(
-            currentPhase = CognitiveCyclePhase.RECALL,
-            activeIntent = "Memory & World Model Recall"
-        )
-        val parsedTopic = parseTopic(rawInput)
-        val recalledMemories = cognitiveMemoryDao?.searchCognitiveMemories(parsedTopic) ?: emptyList()
-        val memoryContext = recalledMemories.joinToString(separator = "\n") { "${it.layerType}: ${it.key} = ${it.value}" }
-        val hardwareContext = worldModelEngine?.getHardwareContext(rawInput) ?: ""
+            val classification = intentClassifier.classify(rawInput)
 
-        _loopState.value = _loopState.value.copy(recalledMemoriesCount = recalledMemories.size)
+            // Fast-Path Deterministic Reflex (<5ms)
+            // Safety rule: Questions about emergency stop or general concepts NEVER trigger reflex
+            val isFastPathCandidate = (classification.intent == UserIntent.ROBOT_ACTION && classification.isActionCommand) ||
+                    classification.intent == UserIntent.TELEMETRY ||
+                    (classification.intent == UserIntent.HARDWARE_QUERY && rawInput.lowercase().contains("pinout")) ||
+                    (classification.intent == UserIntent.TECHNICAL_QUESTION && (rawInput.contains("timer 0") || rawInput.contains("tmod") || rawInput.contains("tcon"))) ||
+                    (classification.intent == UserIntent.SMALL_TALK && (rawInput.trim().lowercase() == "xavier" || rawInput.trim().lowercase() == "hello xavier" || rawInput.trim().lowercase() == "hi"))
 
-        // 4. CHECK FOR MULTI-STEP COMPOUND INTENTS (ReAct Agent Decomposition)
-        val subGoals = decomposeIntoSubGoals(lowerInput)
-        if (subGoals.size > 1 && toolExecutionManager != null) {
-            val observationSummaries = mutableListOf<String>()
-
-            subGoals.forEachIndexed { index, subGoal ->
-                val stepNum = index + 1
-                val toolRequest = checkDirectToolIntent(subGoal)
-
-                if (toolRequest != null) {
-                    val thoughtText = "Step $stepNum: Decomposed sub-goal '$subGoal'. Executing tool ${toolRequest.actionType}."
-                    _loopState.value = _loopState.value.copy(
-                        currentPhase = CognitiveCyclePhase.PLAN,
-                        activeIntent = thoughtText
-                    )
-
-                    _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.ACT)
-                    val result = toolExecutionManager.executeTool(toolRequest)
-                    val observationText = result.outputMessage
-
+            if (isFastPathCandidate) {
+                val reflex = fastPathReflexEngine.evaluateReflex(rawInput)
+                if (reflex.matched) {
                     val step = AgentThoughtStep(
-                        stepIndex = stepNum,
-                        thought = thoughtText,
-                        actionName = toolRequest.actionType,
-                        actionParams = toolRequest.params,
-                        observation = observationText
+                        stepIndex = 1,
+                        thought = "Fast-path reflex evaluated in ${reflex.latencyMs}ms. Source: ${reflex.sourceSubsystem}",
+                        actionName = "FAST_PATH_REFLEX",
+                        observation = "Deterministic execution completed."
                     )
                     initialSteps.add(step)
-                    observationSummaries.add("[$stepNum] ${toolRequest.actionType}: $observationText")
-
                     _loopState.value = _loopState.value.copy(
                         currentPhase = CognitiveCyclePhase.EVALUATE,
-                        reasoningSteps = initialSteps.toList(),
-                        lastExecutedTool = toolRequest.actionType
+                        activeIntent = "Fast-Path Reflex Response",
+                        reasoningSteps = initialSteps.toList()
                     )
+                    return reflex.response
                 }
             }
 
-            if (observationSummaries.isNotEmpty()) {
-                val synthesizedResponse = "Commander, executed ${observationSummaries.size} coordinated actions:\n" +
-                        observationSummaries.joinToString("\n")
+            // 2. UNDERSTAND & GOAL DECOMPOSITION
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.UNDERSTAND,
+                activeIntent = "Intent: ${classification.intent} (ActionCommand: ${classification.isActionCommand})"
+            )
+            val lowerInput = rawInput.lowercase().trim()
+
+            // 3. RECALL & CONTEXT SEGREGATION (Do not leak hardware context into general queries)
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.RECALL,
+                activeIntent = "Memory & Context Segregation"
+            )
+
+            val hardwareContext = if (classification.intent == UserIntent.HARDWARE_QUERY ||
+                (classification.intent == UserIntent.TECHNICAL_QUESTION && containsSpecificHardwareIdentifier(rawInput))) {
+                worldModelEngine?.getHardwareContext(rawInput) ?: ""
+            } else {
+                ""
+            }
+
+            val memoryContext = if (classification.intent != UserIntent.GENERAL_KNOWLEDGE && classification.intent != UserIntent.SMALL_TALK) {
+                val topic = parseTopic(rawInput)
+                val recalled = cognitiveMemoryDao?.searchCognitiveMemories(topic) ?: emptyList()
+                recalled.joinToString(separator = "\n") { "${it.layerType}: ${it.key} = ${it.value}" }
+            } else {
+                ""
+            }
+
+            _loopState.value = _loopState.value.copy(recalledMemoriesCount = if (memoryContext.isNotEmpty()) memoryContext.lines().size else 0)
+
+            // 4. CHECK FOR MULTI-STEP COMPOUND INTENTS (ReAct Agent Decomposition)
+            val subGoals = decomposeIntoSubGoals(lowerInput)
+            if (subGoals.size > 1 && toolExecutionManager != null) {
+                val observationSummaries = mutableListOf<String>()
+
+                subGoals.forEachIndexed { index, subGoal ->
+                    val stepNum = index + 1
+                    val subClassification = intentClassifier.classify(subGoal)
+                    val toolRequest = if (subClassification.isActionCommand || subClassification.intent == UserIntent.TELEMETRY || subClassification.intent == UserIntent.VISION_REQUEST) checkDirectToolIntent(subGoal, subClassification) else null
+
+                    if (toolRequest != null) {
+                        val thoughtText = "Step $stepNum: Decomposed sub-goal '$subGoal'. Executing tool ${toolRequest.actionType}."
+                        _loopState.value = _loopState.value.copy(
+                            currentPhase = CognitiveCyclePhase.PLAN,
+                            activeIntent = thoughtText
+                        )
+
+                        _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.ACT)
+                        val result = toolExecutionManager.executeTool(toolRequest)
+                        val observationText = result.outputMessage
+
+                        val step = AgentThoughtStep(
+                            stepIndex = stepNum,
+                            thought = thoughtText,
+                            actionName = toolRequest.actionType,
+                            actionParams = toolRequest.params,
+                            observation = observationText
+                        )
+                        initialSteps.add(step)
+                        observationSummaries.add("[$stepNum] ${toolRequest.actionType}: $observationText")
+
+                        _loopState.value = _loopState.value.copy(
+                            currentPhase = CognitiveCyclePhase.EVALUATE,
+                            reasoningSteps = initialSteps.toList(),
+                            lastExecutedTool = toolRequest.actionType
+                        )
+                    }
+                }
+
+                if (observationSummaries.isNotEmpty()) {
+                    return "Commander, executed ${observationSummaries.size} coordinated actions:\n" +
+                            observationSummaries.joinToString("\n")
+                }
+            }
+
+            // 5. SINGLE ACTION COMMAND EXECUTION
+            val plannedToolRequest = if (classification.isActionCommand || classification.intent == UserIntent.TELEMETRY || classification.intent == UserIntent.VISION_REQUEST) checkDirectToolIntent(lowerInput, classification) else null
+            if (plannedToolRequest != null && toolExecutionManager != null) {
+                val thoughtText = "Executing planned action: ${plannedToolRequest.actionType}"
                 _loopState.value = _loopState.value.copy(
-                    currentPhase = CognitiveCyclePhase.IDLE,
-                    activeIntent = "STANDBY",
+                    currentPhase = CognitiveCyclePhase.PLAN,
+                    activeIntent = thoughtText
+                )
+                _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.ACT)
+
+                val result = toolExecutionManager.executeTool(plannedToolRequest)
+                val step = AgentThoughtStep(
+                    stepIndex = 1,
+                    thought = thoughtText,
+                    actionName = plannedToolRequest.actionType,
+                    actionParams = plannedToolRequest.params,
+                    observation = result.outputMessage
+                )
+                initialSteps.add(step)
+
+                _loopState.value = _loopState.value.copy(
+                    currentPhase = CognitiveCyclePhase.EVALUATE,
+                    lastExecutedTool = plannedToolRequest.actionType,
                     reasoningSteps = initialSteps.toList()
                 )
-                return synthesizedResponse
+
+                return result.outputMessage
+            }
+
+            // 6. REASONING & IN-CONTEXT TRAINING
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.REASON,
+                activeIntent = "Neural Model Reasoning (${classification.intent})"
+            )
+            val baseSystemPrompt = identityEngine.getCoreIdentityPrompt(rawInput)
+            val trainedPrompt = if (classification.intent == UserIntent.TECHNICAL_QUESTION || classification.intent == UserIntent.HARDWARE_QUERY) {
+                inContextTrainingEngine.augmentWithInContextTraining(baseSystemPrompt, rawInput)
+            } else {
+                baseSystemPrompt
+            }
+
+            val contextBuilder = StringBuilder()
+            if (hardwareContext.isNotEmpty()) {
+                val filteredHw = if (hardwareContext.length > 500) hardwareContext.take(500) + "..." else hardwareContext
+                contextBuilder.append("\n[WORLD MODEL]:\n$filteredHw\n")
+            }
+            if (memoryContext.isNotEmpty()) {
+                val limitedMemory = memoryContext.lines().take(5).joinToString("\n")
+                contextBuilder.append("\n[RECALLED MEMORY CONTEXT]:\n$limitedMemory\n")
+            }
+
+            val augmentedPrompt = if (contextBuilder.isNotEmpty()) {
+                "$trainedPrompt\n\n$contextBuilder\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
+            } else {
+                "$trainedPrompt\n\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
+            }
+
+            val thoughtText = "Synthesizing grounded response for ${classification.intent}."
+            initialSteps.add(
+                AgentThoughtStep(
+                    stepIndex = initialSteps.size + 1,
+                    thought = thoughtText,
+                    actionName = "AI_INFERENCE",
+                    observation = "Model reasoning completed."
+                )
+            )
+            _loopState.value = _loopState.value.copy(reasoningSteps = initialSteps.toList())
+
+            val candidateResponse = try {
+                aiRouter.generateResponse(augmentedPrompt)
+            } catch (e: Exception) {
+                generateGroundedFallbackResponse(rawInput, e.message ?: "Engine Offline")
+            }
+
+            // 7. AUTONOMOUS VERIFICATION & REFINEMENT
+            val aiResponse = if (classification.intent == UserIntent.TECHNICAL_QUESTION || classification.intent == UserIntent.HARDWARE_QUERY) {
+                _loopState.value = _loopState.value.copy(
+                    currentPhase = CognitiveCyclePhase.EVALUATE,
+                    activeIntent = "Verification & Self-Correction Loop"
+                )
+                val verificationReport = verificationLoop.verifyAndRefine(rawInput, candidateResponse) { query, candidate, reflection ->
+                    val refinementPrompt = "$augmentedPrompt\n\n$reflection\nXAVIER REFINED ANSWER:"
+                    try {
+                        aiRouter.generateResponse(refinementPrompt)
+                    } catch (_: Exception) {
+                        candidate
+                    }
+                }
+                initialSteps.add(
+                    AgentThoughtStep(
+                        stepIndex = initialSteps.size + 1,
+                        thought = "Verification Loop: Score ${(verificationReport.score * 100).toInt()}%. ${verificationReport.reflectionNotes}",
+                        actionName = "VERIFICATION_LOOP",
+                        observation = if (verificationReport.passed) "Verification PASSED" else "Advisory applied."
+                    )
+                )
+                _loopState.value = _loopState.value.copy(reasoningSteps = initialSteps.toList())
+                verificationReport.verifiedContent
+            } else {
+                candidateResponse
+            }
+
+            // 8. EVALUATE & LEARN (Autonomous Entity & Fact Extraction)
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.LEARN,
+                activeIntent = "Learning & Memory Consolidation"
+            )
+
+            extractAndLearnFacts(rawInput)
+
+            return aiResponse
+        } finally {
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.IDLE,
+                activeIntent = "STANDBY"
+            )
+        }
+    }
+
+    /**
+     * Streams tokens genuinely in real time from the underlying AI router / LiteRT engine.
+     * Fast-path deterministic responses and tool actions are handled instantly; neural responses stream directly.
+     */
+    fun executeCognitiveCycleStream(rawInput: String): Flow<String> = flow {
+        val classification = intentClassifier.classify(rawInput)
+
+        // 1. Fast-Path Deterministic Reflex Check (<5ms)
+        val isFastPathCandidate = (classification.intent == UserIntent.ROBOT_ACTION && classification.isActionCommand) ||
+                classification.intent == UserIntent.TELEMETRY ||
+                (classification.intent == UserIntent.HARDWARE_QUERY && rawInput.lowercase().contains("pinout")) ||
+                (classification.intent == UserIntent.TECHNICAL_QUESTION && (rawInput.contains("timer 0") || rawInput.contains("tmod") || rawInput.contains("tcon"))) ||
+                (classification.intent == UserIntent.SMALL_TALK && (rawInput.trim().lowercase() == "xavier" || rawInput.trim().lowercase() == "hello xavier" || rawInput.trim().lowercase() == "hi"))
+
+        if (isFastPathCandidate) {
+            val reflex = fastPathReflexEngine.evaluateReflex(rawInput)
+            if (reflex.matched) {
+                val step = AgentThoughtStep(
+                    stepIndex = 1,
+                    thought = "Fast-path reflex executed in ${reflex.latencyMs}ms (${reflex.sourceSubsystem})",
+                    actionName = "FAST_PATH_REFLEX",
+                    observation = "Deterministic execution completed."
+                )
+                _loopState.value = _loopState.value.copy(
+                    currentPhase = CognitiveCyclePhase.EVALUATE,
+                    activeIntent = "Fast-Path Reflex Response",
+                    reasoningSteps = listOf(step)
+                )
+                emit(reflex.response)
+                _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.IDLE, activeIntent = "STANDBY")
+                return@flow
             }
         }
 
-        // 5. SINGLE TOOL INTENT EXECUTION
-        val plannedToolRequest = checkDirectToolIntent(lowerInput)
-        if (plannedToolRequest != null && toolExecutionManager != null) {
-            val thoughtText = "Executing planned action: ${plannedToolRequest.actionType}"
-            _loopState.value = _loopState.value.copy(
-                currentPhase = CognitiveCyclePhase.PLAN,
-                activeIntent = thoughtText
-            )
-            _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.ACT)
-
-            val result = toolExecutionManager.executeTool(plannedToolRequest)
+        // 2. Direct Action Command Execution
+        val directToolRequest = if (classification.isActionCommand || classification.intent == UserIntent.TELEMETRY || classification.intent == UserIntent.VISION_REQUEST) checkDirectToolIntent(rawInput, classification) else null
+        if (directToolRequest != null && toolExecutionManager != null) {
             val step = AgentThoughtStep(
                 stepIndex = 1,
-                thought = thoughtText,
-                actionName = plannedToolRequest.actionType,
-                actionParams = plannedToolRequest.params,
-                observation = result.outputMessage
+                thought = "Executing command action: ${directToolRequest.actionType}",
+                actionName = directToolRequest.actionType,
+                actionParams = directToolRequest.params,
+                observation = "Action dispatched"
             )
-            initialSteps.add(step)
-
+            _loopState.value = _loopState.value.copy(
+                currentPhase = CognitiveCyclePhase.ACT,
+                activeIntent = "Executing Action: ${directToolRequest.actionType}",
+                reasoningSteps = listOf(step)
+            )
+            val result = toolExecutionManager.executeTool(directToolRequest)
             _loopState.value = _loopState.value.copy(
                 currentPhase = CognitiveCyclePhase.EVALUATE,
-                lastExecutedTool = plannedToolRequest.actionType,
-                reasoningSteps = initialSteps.toList()
+                lastExecutedTool = directToolRequest.actionType,
+                reasoningSteps = listOf(step.copy(observation = result.outputMessage))
             )
-
+            emit(result.outputMessage)
             _loopState.value = _loopState.value.copy(currentPhase = CognitiveCyclePhase.IDLE, activeIntent = "STANDBY")
-            return result.outputMessage
+            return@flow
         }
 
-        // 6. REASONING & INFERENCE (Grounding with Identity, World Model & Memory)
+        // 3. Genuine Streaming from AI Engine
         _loopState.value = _loopState.value.copy(
             currentPhase = CognitiveCyclePhase.REASON,
-            activeIntent = "Neural Model Reasoning & Grounding"
+            activeIntent = "Neural Model Reasoning & Streaming",
+            activeGoal = rawInput
         )
-        val systemPrompt = identityEngine.getCoreIdentityPrompt(rawInput)
 
+        val hardwareContext = if (classification.intent == UserIntent.HARDWARE_QUERY ||
+            (classification.intent == UserIntent.TECHNICAL_QUESTION && containsSpecificHardwareIdentifier(rawInput))) {
+            worldModelEngine?.getHardwareContext(rawInput) ?: ""
+        } else {
+            ""
+        }
+
+        val baseSystemPrompt = identityEngine.getCoreIdentityPrompt(rawInput)
         val contextBuilder = StringBuilder()
         if (hardwareContext.isNotEmpty()) {
-            contextBuilder.append("\n$hardwareContext\n")
-        }
-        if (memoryContext.isNotEmpty()) {
-            contextBuilder.append("\n=== RECALLED MEMORY CONTEXT ===\n$memoryContext\n")
+            val filteredHw = if (hardwareContext.length > 500) hardwareContext.take(500) + "..." else hardwareContext
+            contextBuilder.append("\n[WORLD MODEL]:\n$filteredHw\n")
         }
 
         val augmentedPrompt = if (contextBuilder.isNotEmpty()) {
-            "$systemPrompt\n\n$contextBuilder\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
+            "$baseSystemPrompt\n\n$contextBuilder\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
         } else {
-            "$systemPrompt\n\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
+            "$baseSystemPrompt\n\nOPERATOR QUERY: $rawInput\nXAVIER RESPONSE:"
         }
 
-        val thoughtText = "Synthesizing grounded response using contextual memory and active world model."
-        initialSteps.add(
-            AgentThoughtStep(
-                stepIndex = 1,
-                thought = thoughtText,
-                actionName = "AI_INFERENCE",
-                observation = "Model reasoning completed with grounded hardware context."
-            )
-        )
-        _loopState.value = _loopState.value.copy(reasoningSteps = initialSteps.toList())
+        val tokenAccumulator = StringBuilder()
+        try {
+            aiRouter.streamResponse(augmentedPrompt).collect { chunk ->
+                if (chunk.isNotEmpty()) {
+                    tokenAccumulator.append(chunk)
+                    emit(chunk)
+                }
+            }
+        } catch (e: Exception) {
+            val fallback = generateGroundedFallbackResponse(rawInput, e.message ?: "Engine Offline")
+            tokenAccumulator.append(fallback)
+            emit(fallback)
+        }
 
-        val aiResponse = aiRouter.generateResponse(augmentedPrompt)
+        val fullOutput = tokenAccumulator.toString()
 
-        // 7. EVALUATE & LEARN (Autonomous Entity & Fact Extraction)
-        _loopState.value = _loopState.value.copy(
-            currentPhase = CognitiveCyclePhase.EVALUATE,
-            activeIntent = "Learning & Memory Consolidation"
-        )
+        // 4. Structured Tool Calls Parsing from Generated Output
+        val structuredCalls = parseStructuredToolCalls(fullOutput)
+        if (structuredCalls.isNotEmpty() && toolExecutionManager != null) {
+            structuredCalls.forEach { req ->
+                val result = toolExecutionManager.executeTool(req)
+                emit("\n[TOOL EXECUTION (${req.actionType})]: ${result.outputMessage}")
+            }
+        }
 
+        // 5. Extract Facts
         extractAndLearnFacts(rawInput)
 
         _loopState.value = _loopState.value.copy(
             currentPhase = CognitiveCyclePhase.IDLE,
             activeIntent = "STANDBY"
         )
-        return aiResponse
+    }
+
+    /**
+     * Parses structured tool-call directives from LLM output.
+     * Pattern: call:TOOL_NAME{"param":"value"}
+     */
+    fun parseStructuredToolCalls(text: String): List<ActionRequest> {
+        val toolCallRegex = Regex("""(?i)call:([A-Za-z0-9_]+)\s*\{([^}]*)\}""")
+        val requests = mutableListOf<ActionRequest>()
+
+        toolCallRegex.findAll(text).forEach { match ->
+            val toolName = match.groupValues[1].uppercase()
+            val paramBody = match.groupValues[2].trim()
+            val params = mutableMapOf<String, String>()
+
+            if (paramBody.isNotEmpty()) {
+                val kvRegex = Regex(""""?([A-Za-z0-9_]+)"?\s*:\s*"?([^",}]+)"?""")
+                kvRegex.findAll(paramBody).forEach { kv ->
+                    params[kv.groupValues[1].trim()] = kv.groupValues[2].trim()
+                }
+            }
+
+            // CRITICAL SECURITY RULE: Model-generated tool calls NEVER authorize themselves!
+            // isConfirmedByUser is explicitly false for any model-generated call.
+            val schema = capabilityRegistry?.getToolSchema(toolName)
+            if (capabilityRegistry == null || (schema != null && schema.isAvailable)) {
+                requests.add(ActionRequest(actionType = toolName, params = params, isConfirmedByUser = false))
+            }
+        }
+
+        return requests
+    }
+
+    private fun generateGroundedFallbackResponse(rawInput: String, errorReason: String): String {
+        return "XAVIER Intelligence Diagnostic: Neural inference model is offline or unavailable.\n\n" +
+                "Query: '$rawInput'\n" +
+                "Status: $errorReason\n\n" +
+                "Action Required: Navigate to AI Hub to load an on-device model (e.g. Gemma 4 E2B / Qwen), connect to the laptop MA_BACKEND Ollama server, or enable cloud provider in Settings."
+    }
+
+    private fun containsSpecificHardwareIdentifier(input: String): Boolean {
+        val lower = input.lowercase()
+        val identifiers = listOf("esp32", "hc-sr04", "tb6612", "mpu6050", "n20", "pinout", "wiring", "gpio")
+        return identifiers.any { lower.contains(it) }
     }
 
     private fun decomposeIntoSubGoals(input: String): List<String> {
@@ -304,8 +553,13 @@ class XavierMindCognitiveLoop(
         _loopState.value = _loopState.value.copy(lastLearnedFact = "$key: $value")
     }
 
-    private fun checkDirectToolIntent(input: String): ActionRequest? {
+    private fun checkDirectToolIntent(input: String, classification: IntentClassificationResult? = null): ActionRequest? {
         val clean = input.trim()
+
+        if (classification != null && !classification.isActionCommand) {
+            return null
+        }
+
         return when {
             clean.contains("open vision") || clean.contains("go to vision") || clean == "vision" ->
                 ActionRequest("NAVIGATE", mapOf("route" to "vision"))

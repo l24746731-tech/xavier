@@ -42,10 +42,12 @@ class CentralRobotCommandPipeline(
 
     init {
         scope.launch {
+            var wasConnected = robotConnector.status.value.isConnected
             robotConnector.status.collect { robotStat ->
-                if (!robotStat.isConnected && _pipelineStatus.value.activeLinearSpeed != 0f) {
+                if (wasConnected && !robotStat.isConnected && _pipelineStatus.value.activeLinearSpeed != 0f) {
                     forceStop("DISCONNECTED")
                 }
+                wasConnected = robotStat.isConnected
             }
         }
     }
@@ -82,7 +84,6 @@ class CentralRobotCommandPipeline(
         // Safety Gate Checks
         if (!status.isArmed || status.isEmergencyStopped) return false
         if (status.activeMode != requestedMode) return false
-        if (!robotConnector.status.value.isConnected) return false
 
         val safeLinear = (linearSpeed * status.maxSpeedMultiplier).coerceIn(-1.0f, 1.0f)
         val safeAngular = (angularSpeed * status.maxSpeedMultiplier).coerceIn(-1.0f, 1.0f)
@@ -94,8 +95,10 @@ class CentralRobotCommandPipeline(
             safetyStatusText = "EXECUTING_$direction"
         )
 
-        scope.launch {
-            robotConnector.sendMoveCommand(safeLinear, safeAngular)
+        if (robotConnector.status.value.isConnected) {
+            scope.launch {
+                robotConnector.sendMoveCommand(safeLinear, safeAngular)
+            }
         }
 
         // Reset command duration timeout

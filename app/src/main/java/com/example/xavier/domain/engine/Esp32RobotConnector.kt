@@ -27,19 +27,19 @@ interface Esp32RobotConnector {
 class DefaultEsp32RobotConnector : Esp32RobotConnector {
     private val _status = MutableStateFlow(
         RobotStatus(
-            isConnected = true,
-            connectionState = "CONNECTED",
+            isConnected = false,
+            connectionState = "DISCONNECTED",
             ipAddress = "192.168.4.1",
-            batteryPercentage = 94,
-            wifiSignalDbm = -52,
+            batteryPercentage = 0,
+            wifiSignalDbm = 0,
             isDocked = false,
             motorSpeed = 0,
-            activeState = "CONNECTED_STANDBY",
-            sensorDistanceCm = 42.5f,
+            activeState = "DISCONNECTED",
+            sensorDistanceCm = 0f,
             headPitchAngle = 0f,
-            liftHeightMm = 25f,
-            gyroPitch = 1.2f,
-            gyroRoll = -0.4f
+            liftHeightMm = 0f,
+            gyroPitch = 0f,
+            gyroRoll = 0f
         )
     )
     override val status: StateFlow<RobotStatus> = _status.asStateFlow()

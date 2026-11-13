@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -258,7 +259,7 @@ class ViewModelsTest {
 
     @Test
     fun testSettingsViewModelFullPreferencesAndReset() = runTest {
-        val viewModel = SettingsViewModel()
+        val viewModel = SettingsViewModel(mockk(relaxed = true))
 
         // Personality Profile
         viewModel.updatePersonalityMode("JARVIS Professional")

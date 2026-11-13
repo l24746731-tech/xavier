@@ -10,4 +10,8 @@ class ConversationRepository(private val conversationHistoryDao: ConversationHis
     suspend fun insertMessage(message: ChatMessage) {
         conversationHistoryDao.insertMessage(message)
     }
+
+    suspend fun clearAllMessages() {
+        conversationHistoryDao.clearAllMessages()
+    }
 }

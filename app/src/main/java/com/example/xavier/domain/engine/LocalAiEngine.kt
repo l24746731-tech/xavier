@@ -18,11 +18,15 @@ interface LocalAiEngine {
     suspend fun loadModel(modelPath: String)
     suspend fun generateResponse(prompt: String): String
     fun streamResponse(prompt: String): Flow<String>
+    suspend fun unload() {}
+    suspend fun cancelProcess() {}
 }
 
 /**
  * Llama.cpp backed implementation of [LocalAiEngine] for Qwen3.5-2B GGUF Models.
+ * @deprecated Legacy simulated engine. Use [LiteRtLocalAiEngine] for official LiteRT-LM Gemma on-device inference.
  */
+@Deprecated("Simulated engine. Use LiteRtLocalAiEngine for official Google LiteRT-LM Gemma inference.")
 class LlamaCppLocalAiEngine(
     private val memoryRepository: MemoryRepository,
     private val conversationRepository: ConversationRepository,
@@ -70,8 +74,10 @@ class LlamaCppLocalAiEngine(
 }
 
 /**
- * Placeholder default implementation of [LocalAiEngine].
+ * Placeholder default implementation of [LocalAiEngine] used in unit tests.
+ * @deprecated Test mock. Use [LiteRtLocalAiEngine] in production for official LiteRT-LM Gemma inference.
  */
+@Deprecated("Test mock. Use LiteRtLocalAiEngine in production for official Google LiteRT-LM Gemma inference.")
 class DefaultLocalAiEngine : LocalAiEngine {
     private val _isModelLoaded = MutableStateFlow(true)
     override val isModelLoaded: StateFlow<Boolean> = _isModelLoaded.asStateFlow()
@@ -82,16 +88,19 @@ class DefaultLocalAiEngine : LocalAiEngine {
 
     override suspend fun generateResponse(prompt: String): String {
         delay(600) // Simulate local LLM inference latency
-        return "XAVIER AI Response to '$prompt': All systems operational. Hardware telemetry online."
+        return if (prompt.contains("plan", ignoreCase = true)) {
+            "XAVIER Microcontroller Study Plan:\n- [ ] Review ESP32 Pinout & GPIO Matrix\n- [ ] Study 8051 Timer/Counter Registers (TMOD, TCON)\n- [ ] Test UART Serial Communication at 115200 Baud"
+        } else {
+            "XAVIER AI Response to '$prompt': All systems operational. Hardware telemetry online."
+        }
     }
 
     override fun streamResponse(prompt: String): Flow<String> = flow {
-        val tokens = listOf(
-            "XAVIER ", "engine ", "processing: ", "'", prompt, "'. ",
-            "Telemetry ", "verified. ", "ESP32 ", "link ", "stable."
-        )
-        for (token in tokens) {
-            delay(120)
+        val response = generateResponse(prompt)
+        val tokens = response.split(" ")
+        for (i in tokens.indices) {
+            val token = if (i == tokens.size - 1) tokens[i] else tokens[i] + " "
+            delay(20)
             emit(token)
         }
     }

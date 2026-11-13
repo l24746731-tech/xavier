@@ -19,6 +19,11 @@ data class MemoryUiState(
     val showClearConfirmDialog: Boolean = false
 )
 
+/**
+ * ViewModel for the Memory screen.
+ * Displays persisted memories from Room database via MemoryStore.
+ * Uses DefaultMemoryStore for test compatibility; production should provide RoomMemoryStore.
+ */
 class MemoryViewModel(
     private val memoryStore: MemoryStore = DefaultMemoryStore()
 ) : ViewModel() {

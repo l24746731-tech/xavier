@@ -79,12 +79,12 @@ class RobotCommunicationPipeline(
             isConnected = false,
             connectionState = "DISCONNECTED",
             ipAddress = "192.168.4.1",
-            batteryPercentage = 94,
-            wifiSignalDbm = -55,
+            batteryPercentage = 0,
+            wifiSignalDbm = 0,
             isDocked = false,
             motorSpeed = 0,
             activeState = "STANDBY",
-            sensorDistanceCm = 42.5f,
+            sensorDistanceCm = 0f,
             headPitchAngle = 0f,
             liftHeightMm = 0f,
             gyroPitch = 0f,
@@ -395,12 +395,31 @@ class RobotCommunicationPipeline(
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                _connectionState.value = PipelineConnectionState.DEGRADED
+                _connectionState.value = PipelineConnectionState.DISCONNECTED
                 _transportMode.value = TransportMode.SIMULATION
+                _status.value = _status.value.copy(
+                    isConnected = false,
+                    connectionState = "DISCONNECTED (WS FAIL)",
+                    activeState = "CONNECTION FAILED",
+                    motorSpeed = 0
+                )
+                // Schedule auto-reconnect if not explicitly disconnected
+                scope.launch {
+                    delay(2000)
+                    if (targetIp.isNotEmpty() && !isEmergencyHalted) {
+                        connect(targetIp)
+                    }
+                }
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 _connectionState.value = PipelineConnectionState.DISCONNECTED
+                _status.value = _status.value.copy(
+                    isConnected = false,
+                    connectionState = "DISCONNECTED",
+                    activeState = "DISCONNECTED",
+                    motorSpeed = 0
+                )
             }
         }
     }
